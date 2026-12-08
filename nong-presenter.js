@@ -17,11 +17,11 @@ const CFG = Object.assign({ msPerChar:80, minMs:1800, gap:300, audioDir:'audio' 
 
 /* ----------------------------------------------------- รูปมาสคอต 5 ท่าทาง */
 const SPRITES = {
-  walk:     'nong-mood-tour/sprite/mascot-walk.png',
-  cycle:    'nong-mood-tour/sprite/mascot-cycle.png',
-  gym:      'nong-mood-tour/sprite/mascot-gym.png',
-  pool:     'nong-mood-tour/sprite/mascot-pool.png',
-  thinking: 'nong-mood-tour/sprite/mascot-thinking.png'
+  walk:     'nong-mood-tour/sprites/mascot-walk.png',
+  cycle:    'nong-mood-tour/sprites/mascot-cycle.png',
+  gym:      'nong-mood-tour/sprites/mascot-gym.png',
+  pool:     'nong-mood-tour/sprites/mascot-pool.png',
+  thinking: 'nong-mood-tour/sprites/mascot-thinking.png'
 };
 // Preload รูปทั้งหมดล่วงหน้ากันกระพริบเวลาสลับท่า
 Object.values(SPRITES).forEach(src => { const img = new Image(); img.src = src; });
