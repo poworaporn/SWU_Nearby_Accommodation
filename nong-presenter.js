@@ -1,8 +1,8 @@
 /* =====================================================================
-   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่ (ฉบับอัปเกรดควบคุมอิสระ)
+   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่ (ฉบับสมบูรณ์ทุกหน้าจอ)
+   - รองรับ Desktop, iPad (แนวตั้ง/แนวนอน) และมือถือ ไม่โดนแถบเมนูหรือการ์ดที่พักบัง
    - ปุ่มแท็บเลือกหัวข้อ (Chapter Pills) กดข้าม/ย้อนหัวข้อได้ทันที
-   - ปุ่มย้อนกลับทีละประโยค (⏮) และข้ามประโยค (⏭) พร้อมปุ่มลูกศรซ้าย/ขวา
-   - ป็อบอัพดีไซน์มินิมอล + เปิดการ์ดตัวอย่างที่พักจริงบนแผนที่
+   - ปุ่มย้อนกลับทีละประโยค (⏮) และข้ามประโยค (⏭)
    ===================================================================== */
 (function(){
 'use strict';
@@ -97,6 +97,7 @@ const css = `
   transition:opacity .3s ease, transform .3s ease; display:none;
 }
 .nm-popup.show{ display:block; opacity:1; transform:translateY(0) scale(1); }
+.nm-dopen .nm-popup{ max-width:calc(100vw - 930px); }
 .nm-pop-tag{
   display:inline-block; font-size:10.5px; font-weight:800; letter-spacing:.03em;
   background:rgba(212,175,99,.22); color:#f5df9e; border:1px solid rgba(212,175,99,.45);
@@ -120,17 +121,41 @@ body.nm-playing .pp{ pointer-events:none; }
 .nm-glow .pp-body{ transform:scale(1.03); box-shadow:0 0 0 2px rgba(255,211,77,.95), 0 0 8px 1px rgba(255,211,77,.5); animation:nmGlow 1.6s ease-in-out infinite alternate; }
 @keyframes nmGlow{ from{ box-shadow:0 0 0 1.5px rgba(255,211,77,.6), 0 0 4px 0px rgba(255,211,77,.25); } to{ box-shadow:0 0 0 2.5px rgba(255,211,77,1), 0 0 10px 2px rgba(255,211,77,.55); } }
 
-@media (max-width:820px){
-  .nm-mascot{ left:8px; bottom:164px; width:82px; height:82px; }
+/* --- ปรับการแสดงผลสำหรับ iPad (ทั้งแนวตั้ง/แนวนอน ≤ 1180px) --- */
+@media (max-width:1180px){
+  .nm-mascot{ left:14px; bottom:158px; width:86px; height:86px; }
   .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:14px; }
-  .nm-hint{ left:96px; bottom:188px; max-width:155px; }
-  .nm-bar{ left:10px; right:10px; top:10px; bottom:auto; max-width:none; padding:9px 11px 10px; }
-  .nm-dopen .nm-bar{ right:10px; }
+  .nm-hint{ left:106px; bottom:182px; max-width:165px; }
+  
+  /* ย้ายกล่องซับไตเติลมาชิดซ้ายข้างน้องหมุด หลบการ์ดที่พักด้านขวา */
+  .nm-bar, .nm-dopen .nm-bar{ left:108px; right:16px; bottom:14px; top:auto; max-width:none; padding:10px 13px; z-index:740; }
+
+  /* ย้ายป็อบอัพไปมุมซ้ายบน (ใต้ปุ่มเมนูด้านบน) พื้นที่โล่งไม่โดนการ์ดขวาบัง */
+  .nm-popup, .nm-dopen .nm-popup{
+    left:16px; right:auto; top:66px; width:310px; max-width:calc(100vw - 32px); padding:11px 14px;
+  }
+}
+
+/* --- จอมือถือ (≤ 640px) --- */
+@media (max-width:640px){
+  .nm-mascot{ left:8px; bottom:164px; width:78px; height:78px; }
+  .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:12px; }
+  .nm-hint{ left:92px; bottom:188px; max-width:155px; }
+  
+  /* ซ่อนแถบปุ่มเมนูแผนที่ด้านบนชั่วคราวตอนกำลังเล่น จะได้ไม่ทับกล่องซับไตเติล */
+  body.nm-playing .map-toolbar,
+  body.nm-playing .top-actions,
+  body.nm-playing .mobile-bar{ opacity:0; pointer-events:none; transition:opacity .2s; }
+
+  /* วางกล่องซับไตเติลด้านบนสุด (หลบลงมาที่ top:10px เมื่อซ่อนแถบเมนูแล้ว) */
+  .nm-bar, .nm-dopen .nm-bar{ left:10px; right:10px; top:10px; bottom:auto; padding:9px 11px 10px; z-index:750; }
   .nm-chapters{ gap:4px; margin-bottom:6px; padding-bottom:6px; }
   .nm-chap-btn{ font-size:10.5px; padding:3px 7px; }
   .nm-sub{ font-size:13.5px; min-height:40px; }
   .nm-ctl button span.lbl{ display:none; }
-  .nm-popup{ left:10px; right:10px; top:165px; width:auto; max-width:none; padding:10px 13px; }
+  
+  /* วางป็อบอัพผลวิจัยต่อใต้กล่องซับไตเติลพอดี */
+  .nm-popup, .nm-dopen .nm-popup{ left:10px; right:10px; top:178px; width:auto; max-width:none; padding:10px 13px; }
   .nm-pop-big{ font-size:20px; }
   body.nm-playing .sidebar{ transform:translateY(105%) !important; opacity:1; }
   body.nm-playing .map-legend, body.nm-playing .clear-chip{ display:none !important; }
@@ -167,7 +192,7 @@ popEl.className = 'nm-popup';
 app.appendChild(popEl);
 
 const $ = id => document.getElementById(id);
-const isMobile = () => window.innerWidth <= 820;
+const isMobile = () => window.innerWidth <= 1180;
 
 /* ----------------------------------------------------- ฟังก์ชันป็อบอัพผลวิจัย */
 function showResearchPopup(cfg){
@@ -468,7 +493,7 @@ function fitIdx(idxs){
   const pts = idxs.map(i => [housing[i].lat, housing[i].lng]);
   pts.push([UNI_GATE.lat, UNI_GATE.lng]);
   const size = map.getSize(), mob = isMobile();
-  const tl = mob ? [20,180] : [420,40];
+  const tl = mob ? [20,230] : [420,40];
   const br = mob ? [20, Math.round(size.y*0.1)+20] : [40,190];
   map.flyToBounds(L.latLngBounds(pts), { paddingTopLeft:tl, paddingBottomRight:br, maxZoom:15, duration:1.2 });
 }
@@ -509,12 +534,10 @@ SCENES.forEach((sc, idx) => {
 });
 
 function updateNavUI(sceneIdx, lineIdx){
-  // อัปเดตสถานะปุ่มแท็บหัวข้อด้านบน
   [...chapWrap.children].forEach((btn, k) => {
     btn.classList.toggle('done', k < sceneIdx);
     btn.classList.toggle('on', k === sceneIdx);
   });
-  // อัปเดตขีดความคืบหน้าของแต่ละประโยคในหัวข้อปัจจุบัน
   const sc = SCENES[sceneIdx];
   const lineProg = $('nmLineProg');
   if(sc){
@@ -645,7 +668,6 @@ function jumpTo(sceneIdx, lineIdx = 0){
 
 function prevLine(){
   if(pstate === 'idle') return;
-  // ถ้ากำลังเล่นประโยคปัจจุบันไปเกิน 2.5 วินาที กดย้อนครั้งแรกจะเริ่มฟังประโยคปัจจุบันใหม่ตั้งแต่ต้น
   if(currentAudio && currentAudio.currentTime > 2.5){
     jumpTo(run.sceneIdx, run.lineIdx);
     return;
