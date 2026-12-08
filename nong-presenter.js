@@ -137,10 +137,37 @@ body.nm-playing .pp{ pointer-events:none; }
 }
 
 /* --- จอมือถือ (≤ 640px) --- */
+/* --- จอมือถือ (≤ 640px) --- */
 @media (max-width:640px){
-  .nm-mascot{ left:8px; bottom:164px; width:78px; height:78px; }
-  .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:12px; }
-  .nm-hint{ left:92px; bottom:188px; max-width:155px; }
+  .nm-mascot{ left:8px; bottom:164px; width:76px; height:76px; z-index:760; }
+  .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:10px; }
+  .nm-hint{ left:90px; bottom:186px; max-width:155px; }
+
+  /* วางกล่องซับไตเติลถัดลงมาจากแถบเมนู 4 ปุ่มด้านบน (top: 54px) จะได้ไม่ทับปุ่มเมนู */
+  .nm-bar, .nm-dopen .nm-bar{
+    left:10px; right:10px; top:54px; bottom:auto;
+    padding:8px 10px 9px; z-index:750;
+  }
+  .nm-chapters{ gap:4px; margin-bottom:5px; padding-bottom:5px; }
+  .nm-chap-btn{ font-size:10.5px; padding:3px 7px; }
+  .nm-sub{ font-size:13px; line-height:1.45; min-height:38px; }
+  .nm-foot{ margin-top:6px; }
+  .nm-ctl button span.lbl{ display:none; }
+
+  /* ย้ายป็อบอัพผลวิจัยมาวางด้านล่างข้างตัวน้องหมุด (bottom: 12px; left: 90px) ไม่ทับกล่องซับและไม่บังหมุดกลางจอ */
+  .nm-popup, .nm-dopen .nm-popup{
+    left:90px; right:10px; top:auto; bottom:12px;
+    width:auto; max-width:none; padding:9px 12px; z-index:745;
+  }
+  .nm-pop-tag{ font-size:9.5px; padding:1px 7px; margin-bottom:3px; }
+  .nm-pop-title{ font-size:12px; }
+  .nm-pop-big{ font-size:18px; margin:2px 0; }
+  .nm-pop-sub{ font-size:11px; line-height:1.35; }
+  .nm-pop-sample{ margin-top:5px; padding-top:5px; font-size:10.5px; }
+
+  body.nm-playing .sidebar{ transform:translateY(105%) !important; opacity:1; }
+  body.nm-playing .map-legend, body.nm-playing .clear-chip{ display:none !important; }
+}
   
   /* ซ่อนแถบปุ่มเมนูแผนที่ด้านบนชั่วคราวตอนกำลังเล่น จะได้ไม่ทับกล่องซับไตเติล */
   body.nm-playing .map-toolbar,
