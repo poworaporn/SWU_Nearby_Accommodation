@@ -1,7 +1,7 @@
 /* =====================================================================
-   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่ (ฉบับอัปเกรด)
-   - ใช้รูปมาสคอต 5 ท่าจาก nong-mood-tour/sprite/
-   - เล่นไฟล์เสียง .mp3 จากโฟลเดอร์ audio/
+   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่ (ฉบับสมบูรณ์)
+   - ใช้รูปมาสคอต 5 ท่าจาก nong-mood-tour/sprites/ (ครอป 1 ตัวจากตาราง 2x2)
+   - เล่นไฟล์เสียง .wav จากโฟลเดอร์ audio/
    - แสดงป็อบอัพผลวิจัย (Research Popup) คู่กับการขยับแผนที่และไฮไลต์หมุด
    ===================================================================== */
 (function(){
@@ -23,7 +23,6 @@ const SPRITES = {
   pool:     'nong-mood-tour/sprites/mascot-pool.png',
   thinking: 'nong-mood-tour/sprites/mascot-thinking.png'
 };
-// Preload รูปทั้งหมดล่วงหน้ากันกระพริบเวลาสลับท่า
 Object.values(SPRITES).forEach(src => { const img = new Image(); img.src = src; });
 
 /* ------------------------------------------------------------------- CSS */
@@ -31,7 +30,7 @@ const css = `
 .nm{ position:absolute; inset:0; z-index:700; pointer-events:none; }
 .nm > *{ pointer-events:auto; }
 .nm-mascot{ position:absolute; left:362px; bottom:54px; width:108px; height:108px; padding:0; border:none; background:none; cursor:pointer; filter:drop-shadow(0 6px 8px rgba(0,0,0,.3)); transition:transform .2s; }
-.nm-mascot img{ width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
+.nm-mascot-spr{ width:100%; height:100%; display:block; pointer-events:none; background-repeat:no-repeat; background-position:0 0; background-size:200% 200%; }
 .nm-mascot:hover{ transform:scale(1.08); }
 .nm-idle .nm-mascot{ animation:nmBob 4s ease-in-out infinite; }
 .nm-talk .nm-mascot{ animation:nmTalk 1.2s ease-in-out infinite alternate; }
@@ -118,7 +117,7 @@ const app = document.querySelector('.app');
 const root = document.createElement('div');
 root.id = 'nm'; root.className = 'nm nm-idle';
 root.innerHTML =
-  '<button class="nm-mascot" id="nmMascot" type="button" aria-label="กดฟังน้องหมุดสรุปผลวิจัย"><img id="nmImg" alt="น้องหมุด" src="'+SPRITES.walk+'"></button>'
+  '<button class="nm-mascot" id="nmMascot" type="button" aria-label="กดฟังน้องหมุดสรุปผลวิจัย"><span class="nm-mascot-spr" id="nmImg" style="background-image:url(\''+SPRITES.walk+'\')"></span></button>'
  +'<div class="nm-hint" id="nmHint">กดน้องหมุด<br>ฟังสรุปผลวิจัย 🎧</div>'
  +'<div class="nm-bar" id="nmBar" aria-live="polite">'
  +  '<div class="nm-who">น้องหมุด</div><div class="nm-sub" id="nmSub"></div>'
@@ -209,7 +208,7 @@ function setState(s){
   document.body.classList.toggle('nm-playing', s==='play');
 }
 
-/* ----------------------------------------------------- เสียงพูด (.mp3 จาก audio/) */
+/* ----------------------------------------------------- เสียงพูด (.wav จาก audio/) */
 let currentAudio = null;
 
 function cancelSpeech(){
@@ -265,7 +264,7 @@ function speak(audioFile, text){
 
 /* ----------------------------------------------------------- อนิเมชันน้องหมุด */
 function setMood(mood){
-  $('nmImg').src = SPRITES[mood] || SPRITES.walk;
+  $('nmImg').style.backgroundImage = "url('" + (SPRITES[mood] || SPRITES.walk) + "')";
 }
 function startTalk(mood){
   setMood(mood);
@@ -516,14 +515,11 @@ async function runScene(sc, id){
     const ln = sc.lines[li];
     const spec = (typeof ln === 'object') ? ln : { text:ln };
 
-    // อัปเดตไฮไลต์หมุดเฉพาะบรรทัด (ถ้ามีกำหนด)
     if('hl' in spec) ctx.highlight(spec.hl);
-    // อัปเดตป็อบอัพผลวิจัย (ถ้ากำหนด popup: false จะซ่อนป็อบอัพ)
     if('popup' in spec){
       if(spec.popup) showResearchPopup(spec.popup);
       else hideResearchPopup();
     }
-    // เปิดการ์ดตัวอย่างที่พัก (ถ้ากำหนด sample: 'ชื่อที่พัก' หรือ true)
     if('sample' in spec){
       if(spec.sample) ctx.openSample(spec.sample);
       else closeSampleNow();
@@ -533,7 +529,7 @@ async function runScene(sc, id){
 
     const rawText = spec.text || spec.t || '';
     const text = typeof rawText === 'function' ? rawText(ctx) : rawText;
-    const audioFile = spec.audio || `${sc.id}-${li}.mp3`;
+    const audioFile = spec.audio || `${sc.id}-${li}.wav`;
 
     $('nmSub').textContent = text;
     startTalk(spec.mood || 'walk');
