@@ -23,7 +23,8 @@ var SW = 122, SH = 150, SPRITE = 'data:image/webp;base64,UklGRkJXAABXRUJQVlA4WAo
 var css =
 '#nongLoader{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;'
 +'background:radial-gradient(circle at 50% 36%,#fffdf9 0%,#f5f1e8 55%,#ece3cf 100%);font-family:"IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;color:#0a352a;opacity:1;transition:opacity .45s ease,visibility 0s}'
-+'#nongLoader.nl-out{opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s}'
++'#nongLoader.nl-out{opacity:0;pointer-events:none;transition:opacity .2s ease}'
++'#nongLoader.nl-out .nl-stage,#nongLoader.nl-out .nl-title,#nongLoader.nl-out .nl-msg,#nongLoader.nl-out .nl-bar,#nongLoader.nl-out .nl-cap{opacity:0;transition:opacity .12s ease}'
 +'html.nong-loading,html.nong-loading body{overflow:hidden!important}'
 +'#nongLoader .nl-stage{position:relative;width:min(560px,92vw);height:220px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}'
 +'#nongLoader .nl-road{position:absolute;left:0;right:0;bottom:40px;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,#b98b3e 0 18px,transparent 18px 34px);animation:nlRoad .85s linear infinite}'
