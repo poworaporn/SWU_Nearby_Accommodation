@@ -42,7 +42,7 @@ const css = `
 .nm-hint::before{ content:''; position:absolute; left:-9px; bottom:14px; border:7px solid transparent; border-right-color:var(--emerald); }
 @keyframes nmPop{ from{ transform:scale(.6); opacity:0; } to{ transform:scale(1); opacity:1; } }
 
-/* --- แถบซับไตเติล + ปุ่มเลือกหัวข้อ + ปุ่มย้อน/ข้าม --- */
+/* --- แถบซับไตเติล + ปุ่มเลือกหัวข้อ + ปุ่มย้อน/ข้าม (Desktop) --- */
 .nm-bar{ display:none; position:absolute; left:480px; right:24px; bottom:18px; max-width:660px; padding:11px 15px 12px; background:rgba(255,253,249,.98); border:2px solid var(--emerald); border-radius:18px; box-shadow:0 8px 26px rgba(0,0,0,.28); z-index:720; }
 .nm-play .nm-bar, .nm-done .nm-bar{ display:block; animation:nmPop .35s both; }
 .nm-play .nm-hint, .nm-done .nm-hint{ display:none; }
@@ -86,7 +86,7 @@ const css = `
 .nm-end button{ padding:9px 16px; border-radius:20px; border:none; background:var(--emerald); color:#fff; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; }
 .nm-end button.alt{ background:#fff; color:var(--emerald-deep); border:1.5px solid var(--emerald); }
 
-/* --- ป็อบอัพดีไซน์มินิมอลบนแผนที่ --- */
+/* --- ป็อบอัพดีไซน์มินิมอลบนแผนที่ (Desktop) --- */
 .nm-popup{
   position:absolute; left:420px; top:16px; width:310px; max-width:calc(100vw - 440px);
   background:rgba(10,53,42,.95); backdrop-filter:blur(8px);
@@ -121,32 +121,31 @@ body.nm-playing .pp{ pointer-events:none; }
 .nm-glow .pp-body{ transform:scale(1.03); box-shadow:0 0 0 2px rgba(255,211,77,.95), 0 0 8px 1px rgba(255,211,77,.5); animation:nmGlow 1.6s ease-in-out infinite alternate; }
 @keyframes nmGlow{ from{ box-shadow:0 0 0 1.5px rgba(255,211,77,.6), 0 0 4px 0px rgba(255,211,77,.25); } to{ box-shadow:0 0 0 2.5px rgba(255,211,77,1), 0 0 10px 2px rgba(255,211,77,.55); } }
 
-/* --- ปรับการแสดงผลสำหรับ iPad (ทั้งแนวตั้ง/แนวนอน ≤ 1180px) --- */
-@media (max-width:1180px){
+/* --- ปรับการแสดงผลสำหรับ iPad (641px – 1180px) --- */
+@media (max-width:1180px) and (min-width:641px){
   .nm-mascot{ left:14px; bottom:158px; width:86px; height:86px; }
   .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:14px; }
   .nm-hint{ left:106px; bottom:182px; max-width:165px; }
-  
+
   /* ย้ายกล่องซับไตเติลมาชิดซ้ายข้างน้องหมุด หลบการ์ดที่พักด้านขวา */
   .nm-bar, .nm-dopen .nm-bar{ left:108px; right:16px; bottom:14px; top:auto; max-width:none; padding:10px 13px; z-index:740; }
 
   /* ย้ายป็อบอัพไปมุมซ้ายบน (ใต้ปุ่มเมนูด้านบน) พื้นที่โล่งไม่โดนการ์ดขวาบัง */
   .nm-popup, .nm-dopen .nm-popup{
-    left:16px; right:auto; top:66px; width:310px; max-width:calc(100vw - 32px); padding:11px 14px;
+    left:16px; right:auto; top:66px; bottom:auto; width:310px; max-width:calc(100vw - 32px); padding:11px 14px;
   }
 }
 
 /* --- จอมือถือ (≤ 640px) --- */
-/* --- จอมือถือ (≤ 640px) --- */
 @media (max-width:640px){
-  .nm-mascot{ left:8px; bottom:164px; width:76px; height:76px; z-index:760; }
-  .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:10px; }
-  .nm-hint{ left:90px; bottom:186px; max-width:155px; }
+  .nm-mascot{ left:8px !important; bottom:164px !important; width:76px !important; height:76px !important; z-index:760; }
+  .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:10px !important; }
+  .nm-hint{ left:90px !important; bottom:186px !important; max-width:155px; }
 
-  /* วางกล่องซับไตเติลถัดลงมาจากแถบเมนู 4 ปุ่มด้านบน (top: 54px) จะได้ไม่ทับปุ่มเมนู */
+  /* ขยับกล่องซับไตเติลลงมาใต้แถบปุ่มเมนู 4 ปุ่มด้านบน (top: 56px) */
   .nm-bar, .nm-dopen .nm-bar{
-    left:10px; right:10px; top:54px; bottom:auto;
-    padding:8px 10px 9px; z-index:750;
+    left:10px !important; right:10px !important; top:56px !important; bottom:auto !important;
+    max-width:none !important; padding:8px 10px 9px; z-index:750;
   }
   .nm-chapters{ gap:4px; margin-bottom:5px; padding-bottom:5px; }
   .nm-chap-btn{ font-size:10.5px; padding:3px 7px; }
@@ -154,10 +153,11 @@ body.nm-playing .pp{ pointer-events:none; }
   .nm-foot{ margin-top:6px; }
   .nm-ctl button span.lbl{ display:none; }
 
-  /* ย้ายป็อบอัพผลวิจัยมาวางด้านล่างข้างตัวน้องหมุด (bottom: 12px; left: 90px) ไม่ทับกล่องซับและไม่บังหมุดกลางจอ */
+  /* วางป็อบอัพผลวิจัยไว้ด้านล่างข้างน้องหมุด ไม่ยืดเต็มจอและไม่ทับกล่องซับ */
   .nm-popup, .nm-dopen .nm-popup{
-    left:90px; right:10px; top:auto; bottom:12px;
-    width:auto; max-width:none; padding:9px 12px; z-index:745;
+    left:90px !important; right:10px !important; top:auto !important; bottom:12px !important;
+    height:auto !important; width:auto !important; max-width:none !important;
+    padding:9px 12px; z-index:745;
   }
   .nm-pop-tag{ font-size:9.5px; padding:1px 7px; margin-bottom:3px; }
   .nm-pop-title{ font-size:12px; }
@@ -165,25 +165,6 @@ body.nm-playing .pp{ pointer-events:none; }
   .nm-pop-sub{ font-size:11px; line-height:1.35; }
   .nm-pop-sample{ margin-top:5px; padding-top:5px; font-size:10.5px; }
 
-  body.nm-playing .sidebar{ transform:translateY(105%) !important; opacity:1; }
-  body.nm-playing .map-legend, body.nm-playing .clear-chip{ display:none !important; }
-}
-  
-  /* ซ่อนแถบปุ่มเมนูแผนที่ด้านบนชั่วคราวตอนกำลังเล่น จะได้ไม่ทับกล่องซับไตเติล */
-  body.nm-playing .map-toolbar,
-  body.nm-playing .top-actions,
-  body.nm-playing .mobile-bar{ opacity:0; pointer-events:none; transition:opacity .2s; }
-
-  /* วางกล่องซับไตเติลด้านบนสุด (หลบลงมาที่ top:10px เมื่อซ่อนแถบเมนูแล้ว) */
-  .nm-bar, .nm-dopen .nm-bar{ left:10px; right:10px; top:10px; bottom:auto; padding:9px 11px 10px; z-index:750; }
-  .nm-chapters{ gap:4px; margin-bottom:6px; padding-bottom:6px; }
-  .nm-chap-btn{ font-size:10.5px; padding:3px 7px; }
-  .nm-sub{ font-size:13.5px; min-height:40px; }
-  .nm-ctl button span.lbl{ display:none; }
-  
-  /* วางป็อบอัพผลวิจัยต่อใต้กล่องซับไตเติลพอดี */
-  .nm-popup, .nm-dopen .nm-popup{ left:10px; right:10px; top:178px; width:auto; max-width:none; padding:10px 13px; }
-  .nm-pop-big{ font-size:20px; }
   body.nm-playing .sidebar{ transform:translateY(105%) !important; opacity:1; }
   body.nm-playing .map-legend, body.nm-playing .clear-chip{ display:none !important; }
 }
