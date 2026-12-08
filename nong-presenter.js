@@ -1,7 +1,8 @@
 /* =====================================================================
-   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่
-   - รองรับทั้งรูป 2x2 (walk) และรูปเดี่ยวเต็มแผ่น (thinking, cycle, gym, pool)
-   - ป็อบอัพดีไซน์มินิมอลวางมุมบนไม่โดนแถบซ้ายบัง + เน้นเปิดตัวอย่างที่พักจริงบนแผนที่
+   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่ (ฉบับอัปเกรดควบคุมอิสระ)
+   - ปุ่มแท็บเลือกหัวข้อ (Chapter Pills) กดข้าม/ย้อนหัวข้อได้ทันที
+   - ปุ่มย้อนกลับทีละประโยค (⏮) และข้ามประโยค (⏭) พร้อมปุ่มลูกศรซ้าย/ขวา
+   - ป็อบอัพดีไซน์มินิมอล + เปิดการ์ดตัวอย่างที่พักจริงบนแผนที่
    ===================================================================== */
 (function(){
 'use strict';
@@ -16,8 +17,8 @@ const CFG = Object.assign({ msPerChar:80, minMs:1800, gap:300, audioDir:'audio' 
 
 /* ----------------------------------------------------- รูปมาสคอต 5 ท่าทาง */
 const SPRITES = {
-  walk:     { url:'nong-mood-tour/sprites/mascot-walk.png',     sheet:true  }, // รูปตาราง 2x2
-  cycle:    { url:'nong-mood-tour/sprites/mascot-cycle.png',    sheet:false }, // รูปเดี่ยวเต็มแผ่น
+  walk:     { url:'nong-mood-tour/sprites/mascot-walk.png',     sheet:true  },
+  cycle:    { url:'nong-mood-tour/sprites/mascot-cycle.png',    sheet:false },
   gym:      { url:'nong-mood-tour/sprites/mascot-gym.png',      sheet:false },
   pool:     { url:'nong-mood-tour/sprites/mascot-pool.png',     sheet:false },
   thinking: { url:'nong-mood-tour/sprites/mascot-thinking.png', sheet:false }
@@ -41,26 +42,51 @@ const css = `
 .nm-hint::before{ content:''; position:absolute; left:-9px; bottom:14px; border:7px solid transparent; border-right-color:var(--emerald); }
 @keyframes nmPop{ from{ transform:scale(.6); opacity:0; } to{ transform:scale(1); opacity:1; } }
 
-.nm-bar{ display:none; position:absolute; left:480px; right:24px; bottom:18px; max-width:640px; padding:10px 14px 12px; background:rgba(255,253,249,.97); border:2px solid var(--emerald); border-radius:18px; box-shadow:0 8px 26px rgba(0,0,0,.28); z-index:720; }
+/* --- แถบซับไตเติล + ปุ่มเลือกหัวข้อ + ปุ่มย้อน/ข้าม --- */
+.nm-bar{ display:none; position:absolute; left:480px; right:24px; bottom:18px; max-width:660px; padding:11px 15px 12px; background:rgba(255,253,249,.98); border:2px solid var(--emerald); border-radius:18px; box-shadow:0 8px 26px rgba(0,0,0,.28); z-index:720; }
 .nm-play .nm-bar, .nm-done .nm-bar{ display:block; animation:nmPop .35s both; }
 .nm-play .nm-hint, .nm-done .nm-hint{ display:none; }
 .nm-dopen .nm-bar{ right:504px; }
-.nm-who{ font-size:11px; font-weight:800; color:var(--gold); letter-spacing:.04em; margin-bottom:2px; }
-.nm-sub{ font-size:15px; font-weight:700; line-height:1.55; color:var(--ink); min-height:46px; }
-.nm-foot{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; }
-.nm-prog{ display:flex; gap:4px; flex:1; min-width:0; }
-.nm-prog i{ flex:1; height:5px; border-radius:3px; background:#e4dcc5; transition:background .3s; }
-.nm-prog i.on{ background:var(--gold); }
-.nm-prog i.done{ background:var(--emerald); }
-.nm-ctl{ display:flex; gap:4px; }
-.nm-ctl button{ width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:#fff; font-size:13px; cursor:pointer; line-height:1; }
+
+.nm-chapters{ display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid #ede6d3; }
+.nm-chap-btn{
+  padding:4px 10px; border-radius:12px; border:1px solid #dfd6be; background:#f7f3e8;
+  color:#5c5649; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer;
+  transition:all .2s ease; line-height:1.3;
+}
+.nm-chap-btn:hover{ border-color:var(--emerald); color:var(--emerald-deep); background:#eef5f2; }
+.nm-chap-btn.done{ background:#e7f2ee; color:#0f4d3a; border-color:#b7d5ca; }
+.nm-chap-btn.on{ background:var(--emerald-deep, #0a352a); color:#f5df9e; border-color:var(--emerald-deep, #0a352a); font-weight:800; box-shadow:0 2px 6px rgba(10,53,42,.22); }
+
+.nm-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:3px; }
+.nm-who{ font-size:11.5px; font-weight:800; color:var(--gold); letter-spacing:.03em; }
+.nm-step-cnt{ font-size:11px; font-weight:700; color:#8b8371; }
+.nm-sub{ font-size:14.5px; font-weight:700; line-height:1.55; color:var(--ink); min-height:45px; cursor:pointer; }
+
+.nm-foot{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:9px; }
+.nm-line-prog{ display:flex; gap:3px; flex:1; min-width:0; }
+.nm-line-prog i{ flex:1; height:4px; border-radius:2px; background:#e4dcc5; transition:background .25s; }
+.nm-line-prog i.on{ background:var(--gold); }
+.nm-line-prog i.done{ background:var(--emerald); }
+
+.nm-ctl{ display:flex; align-items:center; gap:5px; }
+.nm-ctl button{
+  height:30px; min-width:30px; padding:0 9px; border-radius:15px; border:1px solid #dfd6be;
+  background:#fff; color:#1c1a15; font-family:inherit; font-size:12px; font-weight:700;
+  cursor:pointer; line-height:1; display:inline-flex; align-items:center; justify-content:center; gap:3px;
+  transition:all .15s;
+}
+.nm-ctl button:hover{ background:#f5f1e8; border-color:var(--emerald); }
+.nm-ctl button.primary{ background:var(--emerald); color:#fff; border-color:var(--emerald); }
+.nm-ctl button.primary:hover{ opacity:.9; }
+
 .nm-end{ display:none; gap:8px; margin-top:10px; flex-wrap:wrap; }
 .nm-done .nm-end{ display:flex; }
-.nm-done .nm-ctl, .nm-done .nm-prog{ display:none; }
+.nm-done .nm-ctl, .nm-done .nm-line-prog{ display:none; }
 .nm-end button{ padding:9px 16px; border-radius:20px; border:none; background:var(--emerald); color:#fff; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; }
 .nm-end button.alt{ background:#fff; color:var(--emerald-deep); border:1.5px solid var(--emerald); }
 
-/* --- ป็อบอัพดีไซน์มินิมอลบนแผนที่ (วางหลบแถบซ้าย 420px และหลบการ์ดที่พักขวา) --- */
+/* --- ป็อบอัพดีไซน์มินิมอลบนแผนที่ --- */
 .nm-popup{
   position:absolute; left:420px; top:16px; width:310px; max-width:calc(100vw - 440px);
   background:rgba(10,53,42,.95); backdrop-filter:blur(8px);
@@ -98,10 +124,13 @@ body.nm-playing .pp{ pointer-events:none; }
   .nm-mascot{ left:8px; bottom:164px; width:82px; height:82px; }
   .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:14px; }
   .nm-hint{ left:96px; bottom:188px; max-width:155px; }
-  .nm-bar{ left:10px; right:10px; top:10px; bottom:auto; max-width:none; }
+  .nm-bar{ left:10px; right:10px; top:10px; bottom:auto; max-width:none; padding:9px 11px 10px; }
   .nm-dopen .nm-bar{ right:10px; }
-  .nm-sub{ font-size:14px; min-height:42px; }
-  .nm-popup{ left:10px; right:10px; top:132px; width:auto; max-width:none; padding:10px 13px; }
+  .nm-chapters{ gap:4px; margin-bottom:6px; padding-bottom:6px; }
+  .nm-chap-btn{ font-size:10.5px; padding:3px 7px; }
+  .nm-sub{ font-size:13.5px; min-height:40px; }
+  .nm-ctl button span.lbl{ display:none; }
+  .nm-popup{ left:10px; right:10px; top:165px; width:auto; max-width:none; padding:10px 13px; }
   .nm-pop-big{ font-size:20px; }
   body.nm-playing .sidebar{ transform:translateY(105%) !important; opacity:1; }
   body.nm-playing .map-legend, body.nm-playing .clear-chip{ display:none !important; }
@@ -117,9 +146,17 @@ root.innerHTML =
   '<button class="nm-mascot" id="nmMascot" type="button" aria-label="กดฟังน้องหมุดสรุปผลวิจัย"><span class="nm-mascot-spr is-sheet" id="nmImg" style="background-image:url(\''+SPRITES.walk.url+'\')"></span></button>'
  +'<div class="nm-hint" id="nmHint">กดน้องหมุด<br>ฟังสรุปผลวิจัย 🎧</div>'
  +'<div class="nm-bar" id="nmBar" aria-live="polite">'
- +  '<div class="nm-who">น้องหมุด</div><div class="nm-sub" id="nmSub"></div>'
- +  '<div class="nm-foot"><div class="nm-prog" id="nmProg"></div>'
- +    '<div class="nm-ctl"><button type="button" id="nmPause" aria-label="หยุด/เล่นต่อ">⏸</button><button type="button" id="nmNext" aria-label="ข้ามไปหัวข้อถัดไป">⏭</button><button type="button" id="nmMute" aria-label="เปิด/ปิดเสียง">🔊</button><button type="button" id="nmClose" aria-label="ปิด">✕</button></div></div>'
+ +  '<div class="nm-chapters" id="nmChapters"></div>'
+ +  '<div class="nm-head"><span class="nm-who">น้องหมุด</span><span class="nm-step-cnt" id="nmStepCnt"></span></div>'
+ +  '<div class="nm-sub" id="nmSub" title="คลิกเพื่อหยุด/เล่นต่อ"></div>'
+ +  '<div class="nm-foot"><div class="nm-line-prog" id="nmLineProg"></div>'
+ +    '<div class="nm-ctl">'
+ +      '<button type="button" id="nmPrev" aria-label="ย้อนกลับประโยคก่อนหน้า" title="ย้อนกลับ (ลูกศรซ้าย)">⏮ <span class="lbl">ย้อน</span></button>'
+ +      '<button type="button" id="nmPause" class="primary" aria-label="หยุด/เล่นต่อ" title="หยุด/เล่นต่อ (Space)">⏸</button>'
+ +      '<button type="button" id="nmNext" aria-label="ข้ามไปประโยคถัดไป" title="ถัดไป (ลูกศรขวา)"><span class="lbl">ถัดไป</span> ⏭</button>'
+ +      '<button type="button" id="nmMute" aria-label="เปิด/ปิดเสียง" title="เปิด/ปิดเสียง">🔊</button>'
+ +      '<button type="button" id="nmClose" aria-label="ปิด" title="ปิด (Esc)">✕</button>'
+ +    '</div></div>'
  +  '<div class="nm-end" id="nmEnd"><button type="button" id="nmCta">📊 ดูตารางผลเต็ม</button><button type="button" class="alt" id="nmAgain">↻ ฟังอีกครั้ง</button><button type="button" class="alt" id="nmQuit">✕ ปิด</button></div>'
  +'</div>';
 app.appendChild(root);
@@ -188,8 +225,152 @@ const RULE = {
   wifi:        h => M.wifiFree(h)
 };
 
+/* =====================================================================
+   บทพูด การเปิดที่พักตัวอย่าง และป็อบอัพมินิมอล (SCENES)
+   ===================================================================== */
+const SCENES = [
+  // --- ฉากที่ 1: เปิดตัวและกรอบแนวคิด ---
+  {
+    id: 'intro', label: '1. เกริ่นนำ', zone: 'all',
+    lines: [
+      {
+        audio: 'intro-0.wav', mood: 'walk',
+        text: 'สวัสดีค่ะ! น้องหมุดเองค่ะ วันนี้น้องหมุดจะพาทุกคนไปสำรวจที่พักรอบมหาวิทยาลัยศรีนครินทรวิโรฒ ประสานมิตร ผ่านมุมมองทางเศรษฐศาสตร์'
+      },
+      {
+        audio: 'intro-1.wav', mood: 'thinking',
+        text: 'เคยสงสัยไหมคะว่า ทำไมที่พักบางแห่งอยู่ใกล้กัน แต่กลับมีค่าเช่าแตกต่างกัน?'
+      },
+      {
+        audio: 'intro-2.wav', mood: 'walk',
+        text: 'จากข้อมูลสำรวจทั้งหมด 78 ตัวอย่าง เราแบ่งพื้นที่ศึกษาออกเป็นวงใน รัศมีไม่เกิน 3 กิโลเมตร และวงนอก รัศมีมากกว่า 3 ถึง 6 กิโลเมตร',
+        popup: {
+          tag: 'พื้นที่ศึกษา N = 78 แห่ง',
+          big: 'วงใน 46 · วงนอก 32',
+          sub: 'วงใน ≤ 3 กม. และ วงนอก > 3 – 6 กม. จาก มศว ประสานมิตร'
+        }
+      },
+      {
+        audio: 'intro-3.wav', mood: 'walk',
+        text: 'การศึกษาครั้งนี้ใช้แบบจำลองเฮโดนิก ไพรซิง โดยแบ่งปัจจัยออกเป็น 3 กลุ่ม ได้แก่ กลุ่ม S ลักษณะห้องและอาคาร, กลุ่ม L การเดินทาง และกลุ่ม N สิ่งอำนวยความสะดวกและสภาพแวดล้อม',
+        popup: {
+          tag: 'Hedonic Pricing Model',
+          big: 'ปัจจัย S · L · N',
+          sub: 'S: ห้อง/อาคาร · L: การเดินทาง · N: สิ่งอำนวยความสะดวก'
+        }
+      },
+      {
+        audio: 'intro-4.wav', mood: 'thinking',
+        text: 'จากนั้นใช้การถดถอยเชิงเส้นพหุคูณ ด้วยวิธี OLS วิเคราะห์ปัจจัยทั้งแบบแยกกลุ่มและแบบพิจารณาร่วมกัน จำนวน 7 รูปแบบ ใน 3 กลุ่มพื้นที่ รวมเป็น 21 แบบจำลอง',
+        popup: {
+          tag: 'วิธีวิเคราะห์ทางเศรษฐมิติ',
+          big: 'OLS 21 แบบจำลอง',
+          sub: '7 รูปแบบสมการ × 3 กลุ่มพื้นที่ (วงใน / วงนอก / วงรวม)'
+        }
+      },
+      {
+        audio: 'intro-5.wav', mood: 'walk',
+        text: 'โดยพิจารณาระดับนัยสำคัญทางสถิติที่ 90, 95 และ 99 เปอร์เซ็นต์ ถ้าพร้อมแล้ว เรามาดูผลการศึกษาจากพื้นที่ทั้งหมดกันก่อนเลยค่ะ!',
+        popup: false
+      }
+    ]
+  },
+
+  // --- ฉากที่ 2: พื้นที่ทั้งหมด / วงรวม (เน้นเปิดดูตัวอย่างที่พักจริงบนแผนที่) ---
+  {
+    id: 'all', label: '2. ภาพรวม (≤6 กม.)', zone: 'all',
+    lines: [
+      {
+        audio: 'all-0.wav', mood: 'walk',
+        text: 'จากข้อมูลทั้งหมด 78 ตัวอย่าง พบตัวแปรที่มีนัยสำคัญครอบคลุมทั้งสามกลุ่มปัจจัย',
+        popup: {
+          tag: 'พื้นที่ทั้งหมด (N = 78)',
+          big: 'พบปัจจัยครบ S · L · N',
+          sub: 'กำลังไฮไลต์กลุ่มที่พักตัวอย่างในแต่ละปัจจัยบนแผนที่'
+        }
+      },
+      {
+        audio: 'all-1.wav', mood: 'gym',
+        hl: RULE.condo,
+        sample: true,
+        text: 'กลุ่ม S พบ 8 ตัวแปร ได้แก่ ประเภทที่พัก ขนาดห้อง ชั้นที่พัก เครื่องปรับอากาศ ไมโครเวฟ เครื่องทำน้ำอุ่น เตาไฟฟ้า และสภาพอาคาร',
+        popup: {
+          tag: 'วงรวม (N = 78) · กลุ่ม S',
+          title: 'ประเภทที่พัก & ขนาดห้องส่งผลชัดเจน',
+          big: '+4,906 บ./เดือน',
+          sub: 'คอนโดสูงกว่าอพาร์ตเมนต์ · ขนาดห้อง +154 บ./ตร.ม.',
+          sample: true
+        }
+      },
+      {
+        audio: 'all-2.wav', mood: 'cycle',
+        hl: RULE.cheapTravel,
+        sample: true,
+        text: 'กลุ่ม L พบทั้งเวลา ค่าใช้จ่าย และจำนวนขั้นตอนในการเดินทาง มีความสัมพันธ์เชิงลบกับค่าเช่า สะท้อนถึงการ trade off ทางเศรษฐศาสตร์ระหว่างค่าเช่ากับต้นทุนการเดินทาง',
+        popup: {
+          tag: 'วงรวม (N = 78) · กลุ่ม L',
+          title: 'Trade-off: ค่าเช่า vs การเดินทาง',
+          big: '-171 บ./นาที',
+          neg: true,
+          sub: 'เดินทางนาน/แพงขึ้น หรือต่อรถเพิ่ม ค่าเช่าจะต่ำลง',
+          sample: true
+        }
+      },
+      {
+        audio: 'all-3.wav', mood: 'pool',
+        hl: RULE.pool,
+        sample: true,
+        text: 'ส่วนกลุ่ม N พบสระว่ายน้ำและไวไฟฟรีมีนัยสำคัญในบางแบบจำลอง โดยเมื่อวิเคราะห์เฉพาะกลุ่ม N ที่พักที่มีสระว่ายน้ำมีค่าเช่าสูงกว่าประมาณ 5,118 บาทต่อเดือน แต่เมื่อพิจารณาปัจจัยทั้งสามกลุ่มร่วมกัน พบตัวแปรที่มีนัยสำคัญเพียง 2 ตัว ได้แก่ ขนาดห้องและไวไฟฟรี',
+        popup: {
+          tag: 'วงรวม (N = 78) · กลุ่ม N & สมการรวม',
+          title: 'มีสระว่ายน้ำ (เฉพาะกลุ่ม N)',
+          big: '+5,118 บ./เดือน',
+          sub: 'เมื่อรวมครบทุกกลุ่ม (SLN) เหลือเพียง ขนาดห้อง และ Wi-Fi ฟรี',
+          sample: true
+        }
+      }
+    ]
+  },
+
+  // --- ฉากที่ 3: วงใน (รอเพิ่มคำพูดและไฟล์เสียงจากเพื่อน) ---
+  {
+    id: 'inner', label: '3. วงใน (≤3 กม.)', zone: 'inner',
+    lines: [
+      {
+        audio: 'inner-0.wav', mood: 'walk',
+        popup: false, sample: false,
+        text: 'ต่อมาเรามาดูผลการศึกษาในพื้นที่วงใน รัศมีไม่เกิน 3 กิโลเมตร จำนวน 46 ตัวอย่างกันค่ะ (รอใส่สคริปต์และเสียงจากเพื่อน)'
+      }
+    ]
+  },
+
+  // --- ฉากที่ 4: วงนอก (รอเพิ่มคำพูดและไฟล์เสียงจากเพื่อน) ---
+  {
+    id: 'outer', label: '4. วงนอก (3-6 กม.)', zone: 'outer',
+    lines: [
+      {
+        audio: 'outer-0.wav', mood: 'thinking',
+        popup: false, sample: false,
+        text: 'สำหรับพื้นที่วงนอก รัศมีมากกว่า 3 ถึง 6 กิโลเมตร จำนวน 32 ตัวอย่าง (รอใส่สคริปต์และเสียงจากเพื่อน)'
+      }
+    ]
+  },
+
+  // --- ฉากที่ 5: สรุปปิดท้าย (รอเพิ่มคำพูดและไฟล์เสียงจากเพื่อน) ---
+  {
+    id: 'wrap', label: '5. สรุป', zone: 'all',
+    lines: [
+      {
+        audio: 'wrap-0.wav', mood: 'walk',
+        popup: false, sample: false,
+        text: 'สรุปผลภาพรวมทั้งหมด สามารถกดปุ่มด้านล่างเพื่อดูตารางผลวิจัย 21 แบบจำลองฉบับเต็มได้เลยค่ะ'
+      }
+    ]
+  }
+];
+
 /* ------------------------------------------------------------- สถานะการเล่น */
-const run = { id:0, idx:0 };
+const run = { id:0, sceneIdx:0, lineIdx:0 };
 let paused=false, speaking=false, interrupted=false, muted=false, curFin=null, resumeRes=null;
 let pstate = 'idle', hlSet=null, zoneSet=null, sampleIdx=-1;
 
@@ -316,149 +497,33 @@ function closeSampleNow(){
   setTimeout(applyHL, 150);
 }
 
-/* =====================================================================
-   บทพูด การเปิดที่พักตัวอย่าง และป็อบอัพมินิมอล (SCENES)
-   ===================================================================== */
-const SCENES = [
-  // --- ฉากที่ 1: เปิดตัวและกรอบแนวคิด ---
-  {
-    id: 'intro', zone: 'all',
-    lines: [
-      {
-        audio: 'intro-0.wav', mood: 'walk',
-        text: 'สวัสดีค่ะ! น้องหมุดเองค่ะ วันนี้น้องหมุดจะพาทุกคนไปสำรวจที่พักรอบมหาวิทยาลัยศรีนครินทรวิโรฒ ประสานมิตร ผ่านมุมมองทางเศรษฐศาสตร์'
-      },
-      {
-        audio: 'intro-1.wav', mood: 'thinking',
-        text: 'เคยสงสัยไหมคะว่า ทำไมที่พักบางแห่งอยู่ใกล้กัน แต่กลับมีค่าเช่าแตกต่างกัน?'
-      },
-      {
-        audio: 'intro-2.wav', mood: 'walk',
-        text: 'จากข้อมูลสำรวจทั้งหมด 78 ตัวอย่าง เราแบ่งพื้นที่ศึกษาออกเป็นวงใน รัศมีไม่เกิน 3 กิโลเมตร และวงนอก รัศมีมากกว่า 3 ถึง 6 กิโลเมตร',
-        popup: {
-          tag: 'พื้นที่ศึกษา N = 78 แห่ง',
-          big: 'วงใน 46 · วงนอก 32',
-          sub: 'วงใน ≤ 3 กม. และ วงนอก > 3 – 6 กม. จาก มศว ประสานมิตร'
-        }
-      },
-      {
-        audio: 'intro-3.wav', mood: 'walk',
-        text: 'การศึกษาครั้งนี้ใช้แบบจำลองเฮโดนิก ไพรซิง โดยแบ่งปัจจัยออกเป็น 3 กลุ่ม ได้แก่ กลุ่ม S ลักษณะห้องและอาคาร, กลุ่ม L การเดินทาง และกลุ่ม N สิ่งอำนวยความสะดวกและสภาพแวดล้อม',
-        popup: {
-          tag: 'Hedonic Pricing Model',
-          big: 'ปัจจัย S · L · N',
-          sub: 'S: ห้อง/อาคาร · L: การเดินทาง · N: สิ่งอำนวยความสะดวก'
-        }
-      },
-      {
-        audio: 'intro-4.wav', mood: 'thinking',
-        text: 'จากนั้นใช้การถดถอยเชิงเส้นพหุคูณ ด้วยวิธี OLS วิเคราะห์ปัจจัยทั้งแบบแยกกลุ่มและแบบพิจารณาร่วมกัน จำนวน 7 รูปแบบ ใน 3 กลุ่มพื้นที่ รวมเป็น 21 แบบจำลอง',
-        popup: {
-          tag: 'วิธีวิเคราะห์ทางเศรษฐมิติ',
-          big: 'OLS 21 แบบจำลอง',
-          sub: '7 รูปแบบสมการ × 3 กลุ่มพื้นที่ (วงใน / วงนอก / วงรวม)'
-        }
-      },
-      {
-        audio: 'intro-5.wav', mood: 'walk',
-        text: 'โดยพิจารณาระดับนัยสำคัญทางสถิติที่ 90, 95 และ 99 เปอร์เซ็นต์ ถ้าพร้อมแล้ว เรามาดูผลการศึกษาจากพื้นที่ทั้งหมดกันก่อนเลยค่ะ!',
-        popup: false
-      }
-    ]
-  },
+/* ------------------------------------------------------------ สร้างปุ่มเลือกหัวข้อ */
+const chapWrap = $('nmChapters');
+SCENES.forEach((sc, idx) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'nm-chap-btn';
+  btn.textContent = sc.label || sc.id;
+  btn.addEventListener('click', () => jumpTo(idx, 0));
+  chapWrap.appendChild(btn);
+});
 
-  // --- ฉากที่ 2: พื้นที่ทั้งหมด / วงรวม (เน้นเปิดดูตัวอย่างที่พักจริงบนแผนที่) ---
-  {
-    id: 'all', zone: 'all',
-    lines: [
-      {
-        audio: 'all-0.wav', mood: 'walk',
-        text: 'จากข้อมูลทั้งหมด 78 ตัวอย่าง พบตัวแปรที่มีนัยสำคัญครอบคลุมทั้งสามกลุ่มปัจจัย',
-        popup: {
-          tag: 'พื้นที่ทั้งหมด (N = 78)',
-          big: 'พบปัจจัยครบ S · L · N',
-          sub: 'กำลังไฮไลต์กลุ่มที่พักตัวอย่างในแต่ละปัจจัยบนแผนที่'
-        }
-      },
-      {
-        audio: 'all-1.wav', mood: 'gym',
-        hl: RULE.condo,
-        sample: true, // เปิดการ์ดตัวอย่างคอนโดมิเนียมบนแผนที่ขึ้นมาดูจริง
-        text: 'กลุ่ม S พบ 8 ตัวแปร ได้แก่ ประเภทที่พัก ขนาดห้อง ชั้นที่พัก เครื่องปรับอากาศ ไมโครเวฟ เครื่องทำน้ำอุ่น เตาไฟฟ้า และสภาพอาคาร',
-        popup: {
-          tag: 'วงรวม (N = 78) · กลุ่ม S',
-          title: 'ประเภทที่พัก & ขนาดห้องส่งผลชัดเจน',
-          big: '+4,906 บ./เดือน',
-          sub: 'คอนโดสูงกว่าอพาร์ตเมนต์ · ขนาดห้อง +154 บ./ตร.ม.',
-          sample: true
-        }
-      },
-      {
-        audio: 'all-2.wav', mood: 'cycle',
-        hl: RULE.cheapTravel,
-        sample: true, // เปิดการ์ดตัวอย่างที่พักที่เดินทางสะดวก/ค่าเดินทางต่ำ
-        text: 'กลุ่ม L พบทั้งเวลา ค่าใช้จ่าย และจำนวนขั้นตอนในการเดินทาง มีความสัมพันธ์เชิงลบกับค่าเช่า สะท้อนถึงการ trade off ทางเศรษฐศาสตร์ระหว่างค่าเช่ากับต้นทุนการเดินทาง',
-        popup: {
-          tag: 'วงรวม (N = 78) · กลุ่ม L',
-          title: 'Trade-off: ค่าเช่า vs การเดินทาง',
-          big: '-171 บ./นาที',
-          neg: true,
-          sub: 'เดินทางนาน/แพงขึ้น หรือต่อรถเพิ่ม ค่าเช่าจะต่ำลง',
-          sample: true
-        }
-      },
-      {
-        audio: 'all-3.wav', mood: 'pool',
-        hl: RULE.pool,
-        sample: true, // เปิดการ์ดตัวอย่างที่พักที่มีสระว่ายน้ำ
-        text: 'ส่วนกลุ่ม N พบสระว่ายน้ำและไวไฟฟรีมีนัยสำคัญในบางแบบจำลอง โดยเมื่อวิเคราะห์เฉพาะกลุ่ม N ที่พักที่มีสระว่ายน้ำมีค่าเช่าสูงกว่าประมาณ 5,118 บาทต่อเดือน แต่เมื่อพิจารณาปัจจัยทั้งสามกลุ่มร่วมกัน พบตัวแปรที่มีนัยสำคัญเพียง 2 ตัว ได้แก่ ขนาดห้องและไวไฟฟรี',
-        popup: {
-          tag: 'วงรวม (N = 78) · กลุ่ม N & สมการรวม',
-          title: 'มีสระว่ายน้ำ (เฉพาะกลุ่ม N)',
-          big: '+5,118 บ./เดือน',
-          sub: 'เมื่อรวมครบทุกกลุ่ม (SLN) เหลือเพียง ขนาดห้อง และ Wi-Fi ฟรี',
-          sample: true
-        }
-      }
-    ]
-  },
-
-  // --- ฉากที่ 3: วงใน (รอเพิ่มคำพูดและไฟล์เสียงจากเพื่อน) ---
-  {
-    id: 'inner', zone: 'inner',
-    lines: [
-      {
-        audio: 'inner-0.wav', mood: 'walk',
-        popup: false, sample: false,
-        text: 'ต่อมาเรามาดูผลการศึกษาในพื้นที่วงใน รัศมีไม่เกิน 3 กิโลเมตร จำนวน 46 ตัวอย่างกันค่ะ (รอใส่สคริปต์และเสียงจากเพื่อน)'
-      }
-    ]
-  },
-
-  // --- ฉากที่ 4: วงนอก (รอเพิ่มคำพูดและไฟล์เสียงจากเพื่อน) ---
-  {
-    id: 'outer', zone: 'outer',
-    lines: [
-      {
-        audio: 'outer-0.wav', mood: 'thinking',
-        popup: false, sample: false,
-        text: 'สำหรับพื้นที่วงนอก รัศมีมากกว่า 3 ถึง 6 กิโลเมตร จำนวน 32 ตัวอย่าง (รอใส่สคริปต์และเสียงจากเพื่อน)'
-      }
-    ]
-  },
-
-  // --- ฉากที่ 5: สรุปปิดท้าย (รอเพิ่มคำพูดและไฟล์เสียงจากเพื่อน) ---
-  {
-    id: 'wrap', zone: 'all',
-    lines: [
-      {
-        audio: 'wrap-0.wav', mood: 'walk',
-        popup: false, sample: false,
-        text: 'สรุปผลภาพรวมทั้งหมด สามารถกดปุ่มด้านล่างเพื่อดูตารางผลวิจัย 21 แบบจำลองฉบับเต็มได้เลยค่ะ'
-      }
-    ]
+function updateNavUI(sceneIdx, lineIdx){
+  // อัปเดตสถานะปุ่มแท็บหัวข้อด้านบน
+  [...chapWrap.children].forEach((btn, k) => {
+    btn.classList.toggle('done', k < sceneIdx);
+    btn.classList.toggle('on', k === sceneIdx);
+  });
+  // อัปเดตขีดความคืบหน้าของแต่ละประโยคในหัวข้อปัจจุบัน
+  const sc = SCENES[sceneIdx];
+  const lineProg = $('nmLineProg');
+  if(sc){
+    $('nmStepCnt').textContent = `${sc.label || ''} · ประโยคที่ ${lineIdx + 1}/${sc.lines.length}`;
+    lineProg.innerHTML = sc.lines.map((_, k) =>
+      `<i class="${k < lineIdx ? 'done' : k === lineIdx ? 'on' : ''}"></i>`
+    ).join('');
   }
-];
+}
 
 /* ------------------------------------------------------------ ตัวเล่นฉาก */
 function makeCtx(sc){
@@ -495,11 +560,7 @@ function makeCtx(sc){
   return ctx;
 }
 
-const prog = $('nmProg');
-SCENES.forEach(() => prog.appendChild(document.createElement('i')));
-function markProgress(i){ [...prog.children].forEach((d,k) => { d.className = k<i ? 'done' : k===i ? 'on' : ''; }); }
-
-async function runScene(sc, id){
+async function runScene(sc, scIdx, id, startLine){
   closeSampleNow();
   hideResearchPopup();
   const ctx = makeCtx(sc);
@@ -508,8 +569,12 @@ async function runScene(sc, id){
   applyHL();
   if(ctx.idx.length) fitIdx(ctx.idx);
 
-  for(let li=0; li<sc.lines.length; li++){
+  for(let li = startLine; li < sc.lines.length; li++){
     if(id !== run.id) return;
+    run.sceneIdx = scIdx;
+    run.lineIdx = li;
+    updateNavUI(scIdx, li);
+
     const ln = sc.lines[li];
     const spec = (typeof ln === 'object') ? ln : { text:ln };
 
@@ -557,17 +622,59 @@ async function runScene(sc, id){
   if(id === run.id) closeSampleNow();
 }
 
-async function play(id, from){
-  for(let i=from; i<SCENES.length; i++){
+async function play(id, fromScene, fromLine = 0){
+  for(let i = fromScene; i < SCENES.length; i++){
     if(id !== run.id) return;
-    run.idx = i; markProgress(i);
-    await runScene(SCENES[i], id);
+    await runScene(SCENES[i], i, id, i === fromScene ? fromLine : 0);
   }
   if(id === run.id) finish();
 }
 
+/* ------------------------------------------------------------ ฟังก์ชันนำทาง (เลือกหัวข้อ / ย้อน / ข้าม) */
+function jumpTo(sceneIdx, lineIdx = 0){
+  if(sceneIdx < 0) sceneIdx = 0;
+  if(sceneIdx >= SCENES.length){ finish(); return; }
+  cancelSpeech();
+  paused = false;
+  $('nmPause').textContent = '⏸';
+  if(resumeRes){ const r = resumeRes; resumeRes = null; r(); }
+  setState('play');
+  const id = ++run.id;
+  play(id, sceneIdx, lineIdx);
+}
+
+function prevLine(){
+  if(pstate === 'idle') return;
+  // ถ้ากำลังเล่นประโยคปัจจุบันไปเกิน 2.5 วินาที กดย้อนครั้งแรกจะเริ่มฟังประโยคปัจจุบันใหม่ตั้งแต่ต้น
+  if(currentAudio && currentAudio.currentTime > 2.5){
+    jumpTo(run.sceneIdx, run.lineIdx);
+    return;
+  }
+  if(run.lineIdx > 0){
+    jumpTo(run.sceneIdx, run.lineIdx - 1);
+  } else if(run.sceneIdx > 0){
+    const prevSc = SCENES[run.sceneIdx - 1];
+    jumpTo(run.sceneIdx - 1, Math.max(0, prevSc.lines.length - 1));
+  } else {
+    jumpTo(0, 0);
+  }
+}
+
+function nextLine(){
+  if(pstate !== 'play') return;
+  const curSc = SCENES[run.sceneIdx];
+  if(curSc && run.lineIdx + 1 < curSc.lines.length){
+    jumpTo(run.sceneIdx, run.lineIdx + 1);
+  } else if(run.sceneIdx + 1 < SCENES.length){
+    jumpTo(run.sceneIdx + 1, 0);
+  } else {
+    finish();
+  }
+}
+
 function finish(){
-  [...prog.children].forEach(d => { d.className = 'done'; });
+  [...chapWrap.children].forEach(b => { b.classList.remove('on'); b.classList.add('done'); });
+  $('nmStepCnt').textContent = 'สรุปผลวิจัยครบทุกหัวข้อแล้ว';
   stopTalk(); setMood('walk'); closeSampleNow(); hideResearchPopup(); clearHL();
   setState('done');
 }
@@ -578,20 +685,13 @@ function start(){
   paused = false; $('nmPause').textContent = '⏸';
   setState('play');
   const id = ++run.id;
-  play(id, 0);
+  play(id, 0, 0);
 }
 function stop(){
   run.id++; cancelSpeech(); stopTalk(); setMood('walk'); paused = false;
   if(resumeRes) resumeRes();
   closeSampleNow(); hideResearchPopup(); clearHL();
   setState('idle');
-}
-function next(){
-  if(pstate !== 'play') return;
-  cancelSpeech(); const id = ++run.id; paused = false; $('nmPause').textContent = '⏸';
-  if(resumeRes) resumeRes();
-  closeSampleNow(); hideResearchPopup();
-  play(id, run.idx+1);
 }
 function togglePause(){
   if(pstate !== 'play') return;
@@ -607,7 +707,8 @@ function goResults(){
 $('nmMascot').addEventListener('click', () => { if(pstate==='idle') start(); else if(pstate==='play') togglePause(); });
 $('nmHint').addEventListener('click', () => { if(pstate==='idle') start(); });
 $('nmPause').addEventListener('click', togglePause);
-$('nmNext').addEventListener('click', next);
+$('nmPrev').addEventListener('click', prevLine);
+$('nmNext').addEventListener('click', nextLine);
 $('nmClose').addEventListener('click', stop);
 $('nmQuit').addEventListener('click', stop);
 $('nmAgain').addEventListener('click', () => { stop(); start(); });
@@ -615,9 +716,9 @@ $('nmCta').addEventListener('click', goResults);
 $('nmMute').addEventListener('click', () => { muted = !muted; $('nmMute').textContent = muted ? '🔇' : '🔊'; if(muted) cancelSpeech(); });
 $('nmSub').addEventListener('click', togglePause);
 window.addEventListener('keydown', e => {
-  if(pstate !== 'play') return;
-  if(e.key === 'ArrowRight'){ e.stopImmediatePropagation(); next(); }
-  else if(e.key === 'ArrowLeft'){ e.stopImmediatePropagation(); }
+  if(pstate !== 'play' && pstate !== 'done') return;
+  if(e.key === 'ArrowRight'){ e.stopImmediatePropagation(); nextLine(); }
+  else if(e.key === 'ArrowLeft'){ e.stopImmediatePropagation(); prevLine(); }
   else if(e.key === ' '){ e.preventDefault(); togglePause(); }
   else if(e.key === 'Escape'){ stop(); }
 }, true);
@@ -626,6 +727,6 @@ const drawerEl = $('drawer');
 if(drawerEl) new MutationObserver(() => root.classList.toggle('nm-dopen', drawerEl.classList.contains('open'))).observe(drawerEl, { attributes:true, attributeFilter:['class'] });
 
 window.nongPresenter = {
-  start, stop, next, togglePause, showResearchPopup, hideResearchPopup, config:CFG, scenes:SCENES, metrics:M, secScore
+  start, stop, jumpTo, prevLine, nextLine, togglePause, showResearchPopup, hideResearchPopup, config:CFG, scenes:SCENES, metrics:M, secScore
 };
 })();
