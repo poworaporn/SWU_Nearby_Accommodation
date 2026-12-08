@@ -67,6 +67,72 @@ body.nm-playing .pp{ pointer-events:none; }
 }
 `;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+   /* === 1. CSS สำหรับป็อบอัพผลวิจัย (วางต่อท้ายตัวแปร css ใน nong-presenter.js) === */
+const popupCss = `
+.nm-popup{
+  position:absolute; left:365px; top:16px; width:340px; max-width:calc(100vw - 385px);
+  background:rgba(255,253,249,.98); border:2px solid #b98b3e; border-radius:16px;
+  padding:14px 16px; box-shadow:0 10px 28px rgba(10,53,42,.22);
+  color:#1c1a15; z-index:710; pointer-events:auto;
+  opacity:0; transform:translateY(-10px) scale(.97);
+  transition:opacity .3s ease, transform .3s ease; display:none;
+}
+.nm-popup.show{ display:block; opacity:1; transform:translateY(0) scale(1); }
+.nm-pop-tag{
+  display:inline-block; font-size:11px; font-weight:800; letter-spacing:.03em;
+  background:#0a352a; color:#f0dfb0; padding:3px 10px; border-radius:12px; margin-bottom:6px;
+}
+.nm-pop-title{ font-size:15px; font-weight:800; color:#0a352a; line-height:1.4; margin-bottom:8px; }
+.nm-pop-big{ font-size:26px; font-weight:800; color:#b98b3e; line-height:1.2; margin:4px 0; }
+.nm-pop-big.neg{ color:#c93b2b; }
+.nm-pop-sub{ font-size:12.5px; color:#5c5649; line-height:1.55; }
+.nm-pop-list{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.nm-pop-chip{
+  font-size:11.5px; font-weight:700; background:#f5f1e8; border:1px solid #e4dcc5;
+  color:#0f4d3a; padding:4px 9px; border-radius:10px;
+}
+.nm-pop-cmp{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+.nm-pop-box{ background:#f5f1e8; border:1px solid #e4dcc5; border-radius:10px; padding:8px 10px; }
+.nm-pop-box b{ display:block; font-size:11px; color:#8b8371; margin-bottom:2px; }
+.nm-pop-box span{ font-size:13px; font-weight:800; color:#0a352a; }
+
+@media (max-width:820px){
+  .nm-popup{ left:10px; right:10px; top:128px; width:auto; max-width:none; padding:11px 13px; }
+  .nm-pop-big{ font-size:21px; }
+}
+`;
+const popStyle = document.createElement('style');
+popStyle.textContent = popupCss;
+document.head.appendChild(popStyle);
+
+/* === 2. สร้างกล่องป็อบอัพและฟังก์ชันเปิด-ปิด === */
+const popEl = document.createElement('div');
+popEl.id = 'nmPopup';
+popEl.className = 'nm-popup';
+document.querySelector('.app').appendChild(popEl);
+
+function showResearchPopup(cfg){
+  if(!cfg){ hideResearchPopup(); return; }
+  let html = '';
+  if(cfg.tag)   html += `<div class="nm-pop-tag">${cfg.tag}</div>`;
+  if(cfg.title) html += `<div class="nm-pop-title">${cfg.title}</div>`;
+  if(cfg.big)   html += `<div class="nm-pop-big ${cfg.neg?'neg':''}">${cfg.big}</div>`;
+  if(cfg.sub)   html += `<div class="nm-pop-sub">${cfg.sub}</div>`;
+  if(cfg.chips && cfg.chips.length){
+    html += `<div class="nm-pop-list">${cfg.chips.map(c => `<span class="nm-pop-chip">${c}</span>`).join('')}</div>`;
+  }
+  if(cfg.compare && cfg.compare.length){
+    html += `<div class="nm-pop-cmp">${cfg.compare.map(b => `<div class="nm-pop-box"><b>${b.label}</b><span>${b.val}</span></div>`).join('')}</div>`;
+  }
+  popEl.innerHTML = html;
+  popEl.style.display = 'block';
+  requestAnimationFrame(() => popEl.classList.add('show'));
+}
+
+function hideResearchPopup(){
+  popEl.classList.remove('show');
+  setTimeout(() => { if(!popEl.classList.contains('show')) popEl.style.display = 'none'; }, 300);
+}
 
 /* ------------------------------------------------------------------- DOM */
 const app = document.querySelector('.app');
