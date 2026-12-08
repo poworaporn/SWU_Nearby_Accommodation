@@ -10,7 +10,7 @@
 if (window.__nongLoader) return;
 var CFG = {
   minMs: 900,        // แสดงอย่างน้อยกี่มิลลิวินาที (กันวาบ)
-  tilesMs: 4000,     // หลังหน้าโหลดเสร็จ รอแผนที่โหลดภาพพื้นหลังนานสุดกี่มิลลิวินาที
+  tilesMs: 10000,     // หลังหน้าโหลดเสร็จ รอแผนที่โหลดภาพพื้นหลังนานสุดกี่มิลลิวินาที
   maxMs: 15000,      // ถ้านานเกินนี้ให้เปิดเว็บเลย ไม่ค้างหน้า loading
   title: 'น้องหมุดกำลังพาไปดูแผนที่',
   caption: 'ที่พักรอบ มศว ประสานมิตร',
@@ -79,7 +79,7 @@ function mapReady(){
   for (i = 0; i < fr.length; i++){ try{ if (fr[i].contentDocument) docs.push(fr[i].contentDocument); }catch(e){} }
   for (i = 0; i < docs.length; i++){
     var d = docs[i];
-    if (d.querySelector && d.querySelector('.leaflet-container') && d.querySelectorAll('.leaflet-tile-loaded').length < 2) ok = false;
+    if (d.querySelector && d.querySelector('.leaflet-container') && d.querySelectorAll('.leaflet-tile-loaded').length < 8) ok = false;
   }
   return ok;
 }
