@@ -3,7 +3,8 @@
    - ใช้ id: 'outro' (outro-0.wav ถึง outro-2.wav) สำหรับฉากสรุปปิดท้าย
    - Desktop: การ์ดมุมซ้ายบน (left: 24px; top: 68px;) ไม่โดนบัง + แอนิเมชันเด้งใหม่ทุกท่อน
    - iPad: กันกล่องซับไม่ให้ทะลุใต้การ์ดด้านขวา (.nm-dopen .nm-bar { right: 48vw; })
-   - Mobile: ย่อการ์ดที่พักเหลือ 44vh + ซ่อนน้องหมุด/ป็อบอัพชั่วคราวตอนเปิดการ์ด เพื่อเปิดพื้นที่แผนที่และเส้นทาง
+   - iPad/Desktop: ซ่อนน้องหมุดชั่วคราวตอนเปิดแถบ "รายการที่พัก" (.nm-sopen)
+   - Mobile: ย่อการ์ดที่พักเหลือ 44vh + ซ่อนน้องหมุด/ป็อบอัพชั่วคราวตอนเปิดการ์ด
    - outer-4: สั่งซูมออกให้เห็นกลุ่มวงนอกทั้งหมด (32 ตัวอย่าง)
    - ป้องกันการเปิดที่พักตัวอย่างซ้ำกัน (usedSamples)
    - ปรับคำศัพท์เป็นมาตรฐาน (Wi-Fi ฟรี, ความใหม่ของอาคาร, แบบจำลองกลุ่ม S และ L)
@@ -45,6 +46,12 @@ const css = `
 .nm-hint{ position:absolute; left:478px; bottom:112px; padding:8px 14px; border-radius:16px; background:#fff; color:var(--emerald-deep); border:2px solid var(--emerald); font-size:12.5px; font-weight:800; line-height:1.4; box-shadow:0 4px 14px rgba(0,0,0,.2); cursor:pointer; animation:nmPop .5s both; }
 .nm-hint::before{ content:''; position:absolute; left:-9px; bottom:14px; border:7px solid transparent; border-right-color:var(--emerald); }
 @keyframes nmPop{ from{ transform:scale(.6); opacity:0; } to{ transform:scale(1); opacity:1; } }
+
+/* ตอนเปิดแถบ "รายการที่พัก" (และยังไม่ได้กดเล่นทัวร์) ให้ซ่อนน้องหมุดไม่ให้บังรายการ */
+.nm-sopen.nm-idle .nm-mascot,
+.nm-sopen.nm-idle .nm-hint {
+  display: none !important;
+}
 
 /* --- แถบซับไตเติล + ปุ่มเลือกหัวข้อ + ปุ่มย้อน/ข้าม (Desktop) --- */
 .nm-bar{ display:none; position:absolute; left:480px; right:24px; bottom:18px; max-width:660px; padding:11px 15px 12px; background:rgba(255,253,249,.98); border:2px solid var(--emerald); border-radius:18px; box-shadow:0 8px 26px rgba(0,0,0,.28); z-index:720; }
@@ -155,7 +162,6 @@ body.nm-playing .pp{ pointer-events:none; }
   .nm-hint{ left:106px; bottom:182px; max-width:165px; }
 
   .nm-bar{ left:108px; right:16px; bottom:14px; top:auto; max-width:none; padding:10px 13px; z-index:740; }
-  /* กันกล่องซับไม่ให้ล้นเข้าไปใต้การ์ดที่พักด้านขวา */
   .nm-dopen .nm-bar{ left:108px; right:48vw; bottom:14px; padding:9px 11px; }
   .nm-dopen .nm-chapters{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
   .nm-dopen .nm-chap-btn{ white-space:nowrap; font-size:10.5px; padding:3px 8px; }
@@ -170,7 +176,6 @@ body.nm-playing .pp{ pointer-events:none; }
 @media (max-width:640px){
   .nm-mascot{ left:8px !important; bottom:164px !important; width:70px !important; height:70px !important; z-index:760; }
   .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:10px !important; }
-  /* เมื่อเปิดการ์ดที่พักบนมือถือ ให้ซ่อนน้องหมุดกับป็อบอัพชั่วคราว จะได้เห็นแผนที่+เส้นทาง+การ์ดเต็มตา */
   .nm-dopen .nm-mascot, .nm-dopen .nm-popup{ display:none !important; }
 
   .nm-hint{ left:90px !important; bottom:186px !important; max-width:155px; }
@@ -186,7 +191,6 @@ body.nm-playing .pp{ pointer-events:none; }
   .nm-ctl button{ height:26px; min-width:26px; padding:0 7px; font-size:11px; }
   .nm-ctl button span.lbl{ display:none; }
 
-  /* ย่อความสูงการ์ดที่พักบนมือถือตอนเล่นทัวร์ ให้เห็นแผนที่ตรงกลางจอชัดเจน */
   body.nm-playing .drawer.open{ max-height:44vh !important; overflow-y:auto !important; }
 
   .nm-popup{
@@ -203,6 +207,7 @@ body.nm-playing .pp{ pointer-events:none; }
   body.nm-playing .sidebar{ transform:translateY(105%) !important; opacity:1; }
   body.nm-playing .map-legend, body.nm-playing .clear-chip{ display:none !important; }
 }
+
 /* --- แก้ปัญหาบนคอมพิวเตอร์: ตอนเปิดการ์ดที่พักด้านขวา ไม่ให้กล่องซับตกขอบซ้าย --- */
 @media (min-width:1181px){
   .nm-dopen .nm-mascot{
@@ -213,7 +218,7 @@ body.nm-playing .pp{ pointer-events:none; }
   }
   .nm-dopen .nm-bar{
     left: 122px !important;
-    right: 500px !important; /* เว้นที่ให้การ์ดที่พักด้านขวา */
+    right: 500px !important;
     bottom: 18px !important;
     max-width: none !important;
     width: auto !important;
@@ -279,7 +284,7 @@ function showResearchPopup(cfg){
 
   popEl.innerHTML = html;
   popEl.style.display = 'block';
-  void popEl.offsetWidth; // บังคับ Reflow เพื่อรีเซ็ตแอนิเมชันใหม่ทุกครั้ง
+  void popEl.offsetWidth;
   popEl.classList.add('show');
 }
 
@@ -336,7 +341,6 @@ const RULE = {
    บทพูด การเปิดที่พักตัวอย่าง และป็อบอัพดีไซน์หลากหลาย (SCENES — ครบ 5 ฉาก)
    ===================================================================== */
 const SCENES = [
-  // --- ฉากที่ 1: เปิดตัวและกรอบแนวคิด ---
   {
     id: 'intro', label: '1. เกริ่นนำ', zone: 'all',
     lines: [
@@ -392,7 +396,6 @@ const SCENES = [
     ]
   },
 
-  // --- ฉากที่ 2: พื้นที่ทั้งหมด / วงรวม (≤ 6 กม., 78 ตัวอย่าง) ---
   {
     id: 'all', label: '2. ภาพรวม (≤6 กม.)', zone: 'all',
     lines: [
@@ -449,7 +452,6 @@ const SCENES = [
     ]
   },
 
-  // --- ฉากที่ 3: วงใน (≤ 3 กม., 46 ตัวอย่าง) ---
   {
     id: 'inner', label: '3. วงใน (≤3 กม.)', zone: 'inner',
     lines: [
@@ -532,7 +534,6 @@ const SCENES = [
     ]
   },
 
-  // --- ฉากที่ 4: วงนอก (3–6 กม., 32 ตัวอย่าง) ---
   {
     id: 'outer', label: '4. วงนอก (3-6 กม.)', zone: 'outer',
     lines: [
@@ -587,7 +588,7 @@ const SCENES = [
         audio: 'outer-4.wav', mood: 'thinking',
         hl: null,
         sample: false,
-        act: ctx => fitIdx(ctx.idx), // ซูมออกให้เห็นกลุ่มวงนอกทั้งหมด (32 ตัวอย่าง)
+        act: ctx => fitIdx(ctx.idx),
         text: 'อย่างไรก็ตาม เมื่อพิจารณาปัจจัยทั้งสามกลุ่มร่วมกัน ไม่พบตัวแปรที่มีนัยสำคัญทางสถิติ ซึ่งไม่ได้หมายความว่าปัจจัยเหล่านี้ไม่มีความสัมพันธ์กับค่าเช่า แต่ข้อมูลที่มีอยู่ยังไม่สามารถยืนยันความสัมพันธ์ได้อย่างชัดเจนค่ะ',
         popup: {
           tag: 'สรุปวงนอก (N = 32) · สมการรวมทุกกลุ่ม',
@@ -599,7 +600,6 @@ const SCENES = [
     ]
   },
 
-  // --- ฉากที่ 5: สรุปปิดท้าย (outro) ---
   {
     id: 'outro', label: '5. สรุป', zone: 'all',
     lines: [
@@ -643,7 +643,7 @@ const SCENES = [
 const run = { id:0, sceneIdx:0, lineIdx:0 };
 let paused=false, speaking=false, interrupted=false, muted=false, curFin=null, resumeRes=null;
 let pstate = 'idle', hlSet=null, zoneSet=null, sampleIdx=-1;
-const usedSamples = new Set(); // เก็บที่พักที่เคยเปิดแล้ว จะได้ไม่ซ้ำกัน
+const usedSamples = new Set();
 
 function setState(s){
   pstate = s;
@@ -738,9 +738,18 @@ function clearHL(){ hlSet = null; zoneSet = null; applyHL(); }
 function fitIdx(idxs){
   const pts = idxs.map(i => [housing[i].lat, housing[i].lng]);
   pts.push([UNI_GATE.lat, UNI_GATE.lng]);
-  const size = map.getSize(), mob = isMobile();
-  const tl = mob ? [20,230] : [400,40];
-  const br = mob ? [20, Math.round(size.y*0.1)+20] : [40,190];
+  const w = window.innerWidth;
+  let tl, br;
+  if (w <= 640) {
+    tl = [20, 210];
+    br = [20, 40];
+  } else if (w <= 1180) {
+    tl = [40, 120];
+    br = [40, 230];
+  } else {
+    tl = [400, 50];
+    br = [40, 210];
+  }
   map.flyToBounds(L.latLngBounds(pts), { paddingTopLeft:tl, paddingBottomRight:br, maxZoom:15, duration:1.2 });
 }
 function resetFilters(){
@@ -818,7 +827,7 @@ function makeCtx(sc){
       if(best === undefined || best < 0){
         const basePool = hlSet && hlSet.size ? [...hlSet] : idx;
         const freshPool = basePool.filter(i => !usedSamples.has(i));
-        const pool = freshPool.length ? freshPool : basePool; // เลือกเฉพาะที่พักที่ยังไม่เคยเปิดก่อน
+        const pool = freshPool.length ? freshPool : basePool;
         if(!pool.length) return null;
         const med = median(pool.map(i => num(housing[i].rent)).filter(v => v!==null));
         best = pool.slice().sort((a,b) => Math.abs((num(housing[a].rent)||0)-med) - Math.abs((num(housing[b].rent)||0)-med))[0];
@@ -997,6 +1006,18 @@ window.addEventListener('keydown', e => {
 
 const drawerEl = $('drawer');
 if(drawerEl) new MutationObserver(() => root.classList.toggle('nm-dopen', drawerEl.classList.contains('open'))).observe(drawerEl, { attributes:true, attributeFilter:['class'] });
+
+/* ซ่อนน้องหมุดชั่วคราวตอนเปิดแถบ "รายการที่พัก" จะได้ไม่บังชื่อที่พัก */
+const sideEl = document.querySelector('.sidebar');
+if (sideEl) {
+  const syncSide = () => {
+    const rect = sideEl.getBoundingClientRect();
+    const isOpen = sideEl.classList.contains('open') || (rect.width > 50 && getComputedStyle(sideEl).transform === 'none');
+    root.classList.toggle('nm-sopen', isOpen && pstate === 'idle');
+  };
+  new MutationObserver(syncSide).observe(sideEl, { attributes: true, attributeFilter: ['class', 'style'] });
+  syncSide();
+}
 
 window.nongPresenter = {
   start, stop, jumpTo, prevLine, nextLine, togglePause, showResearchPopup, hideResearchPopup, config:CFG, scenes:SCENES, metrics:M, secScore
