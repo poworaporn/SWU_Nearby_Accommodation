@@ -203,6 +203,27 @@ body.nm-playing .pp{ pointer-events:none; }
   body.nm-playing .sidebar{ transform:translateY(105%) !important; opacity:1; }
   body.nm-playing .map-legend, body.nm-playing .clear-chip{ display:none !important; }
 }
+/* --- แก้ปัญหาบนคอมพิวเตอร์: ตอนเปิดการ์ดที่พักด้านขวา ไม่ให้กล่องซับตกขอบซ้าย --- */
+@media (min-width:1181px){
+  .nm-dopen .nm-mascot{
+    left: 16px !important;
+    bottom: 18px !important;
+    width: 96px !important;
+    height: 96px !important;
+  }
+  .nm-dopen .nm-bar{
+    left: 122px !important;
+    right: 500px !important; /* เว้นที่ให้การ์ดที่พักด้านขวา */
+    bottom: 18px !important;
+    max-width: none !important;
+    width: auto !important;
+  }
+  .nm-dopen .nm-popup{
+    left: 20px !important;
+    top: 68px !important;
+    max-width: calc(100vw - 540px) !important;
+  }
+}
 `;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
