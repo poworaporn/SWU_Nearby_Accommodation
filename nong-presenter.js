@@ -1,9 +1,11 @@
 /* =====================================================================
-   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่ (ฉบับเต็มอัปเกรดสมบูรณ์)
+   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่ (ฉบับสมบูรณ์ทุกหน้าจอ)
    - ใช้ id: 'outro' (outro-0.wav ถึง outro-2.wav) สำหรับฉากสรุปปิดท้าย
    - Desktop: การ์ดมุมซ้ายบน (left: 24px; top: 68px;) ไม่โดนบัง + แอนิเมชันเด้งใหม่ทุกท่อน
-   - iPad & Mobile: จัดวางตำแหน่งหลบแถบเมนู 4 ปุ่มและการ์ดที่พักอัตโนมัติ
-   - ระบบป้องกันการเปิดที่พักตัวอย่างซ้ำกัน (usedSamples)
+   - iPad: กันกล่องซับไม่ให้ทะลุใต้การ์ดด้านขวา (.nm-dopen .nm-bar { right: 48vw; })
+   - Mobile: ย่อการ์ดที่พักเหลือ 44vh + ซ่อนน้องหมุด/ป็อบอัพชั่วคราวตอนเปิดการ์ด เพื่อเปิดพื้นที่แผนที่และเส้นทาง
+   - outer-4: สั่งซูมออกให้เห็นกลุ่มวงนอกทั้งหมด (32 ตัวอย่าง)
+   - ป้องกันการเปิดที่พักตัวอย่างซ้ำกัน (usedSamples)
    - ปรับคำศัพท์เป็นมาตรฐาน (Wi-Fi ฟรี, ความใหม่ของอาคาร, แบบจำลองกลุ่ม S และ L)
    ===================================================================== */
 (function(){
@@ -152,39 +154,51 @@ body.nm-playing .pp{ pointer-events:none; }
   .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:14px; }
   .nm-hint{ left:106px; bottom:182px; max-width:165px; }
 
-  .nm-bar, .nm-dopen .nm-bar{ left:108px; right:16px; bottom:14px; top:auto; max-width:none; padding:10px 13px; z-index:740; }
+  .nm-bar{ left:108px; right:16px; bottom:14px; top:auto; max-width:none; padding:10px 13px; z-index:740; }
+  /* กันกล่องซับไม่ให้ล้นเข้าไปใต้การ์ดที่พักด้านขวา */
+  .nm-dopen .nm-bar{ left:108px; right:48vw; bottom:14px; padding:9px 11px; }
+  .nm-dopen .nm-chapters{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .nm-dopen .nm-chap-btn{ white-space:nowrap; font-size:10.5px; padding:3px 8px; }
+  .nm-dopen .nm-sub{ font-size:13px; line-height:1.45; }
 
   .nm-popup, .nm-dopen .nm-popup{
-    left:16px; right:auto; top:66px; bottom:auto; width:310px; max-width:calc(100vw - 32px); padding:11px 14px;
+    left:16px; right:auto; top:64px; bottom:auto; width:300px; max-width:44vw; padding:10px 13px;
   }
 }
 
 /* --- จอมือถือ (≤ 640px) --- */
 @media (max-width:640px){
-  .nm-mascot{ left:8px !important; bottom:164px !important; width:76px !important; height:76px !important; z-index:760; }
+  .nm-mascot{ left:8px !important; bottom:164px !important; width:70px !important; height:70px !important; z-index:760; }
   .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:10px !important; }
+  /* เมื่อเปิดการ์ดที่พักบนมือถือ ให้ซ่อนน้องหมุดกับป็อบอัพชั่วคราว จะได้เห็นแผนที่+เส้นทาง+การ์ดเต็มตา */
+  .nm-dopen .nm-mascot, .nm-dopen .nm-popup{ display:none !important; }
+
   .nm-hint{ left:90px !important; bottom:186px !important; max-width:155px; }
 
   .nm-bar, .nm-dopen .nm-bar{
-    left:10px !important; right:10px !important; top:56px !important; bottom:auto !important;
-    max-width:none !important; padding:8px 10px 9px; z-index:750;
+    left:8px !important; right:8px !important; top:52px !important; bottom:auto !important;
+    max-width:none !important; padding:7px 9px; z-index:750;
   }
-  .nm-chapters{ gap:4px; margin-bottom:5px; padding-bottom:5px; }
-  .nm-chap-btn{ font-size:10.5px; padding:3px 7px; }
-  .nm-sub{ font-size:13px; line-height:1.45; min-height:38px; }
-  .nm-foot{ margin-top:6px; }
+  .nm-chapters{ flex-wrap:nowrap; overflow-x:auto; gap:4px; margin-bottom:4px; padding-bottom:4px; scrollbar-width:none; }
+  .nm-chap-btn{ white-space:nowrap; font-size:10px; padding:2px 7px; }
+  .nm-sub{ font-size:12px; line-height:1.4; min-height:32px; }
+  .nm-foot{ margin-top:5px; }
+  .nm-ctl button{ height:26px; min-width:26px; padding:0 7px; font-size:11px; }
   .nm-ctl button span.lbl{ display:none; }
 
-  .nm-popup, .nm-dopen .nm-popup{
-    left:90px !important; right:10px !important; top:auto !important; bottom:12px !important;
+  /* ย่อความสูงการ์ดที่พักบนมือถือตอนเล่นทัวร์ ให้เห็นแผนที่ตรงกลางจอชัดเจน */
+  body.nm-playing .drawer.open{ max-height:44vh !important; overflow-y:auto !important; }
+
+  .nm-popup{
+    left:84px !important; right:8px !important; top:auto !important; bottom:10px !important;
     height:auto !important; width:auto !important; max-width:none !important;
-    padding:9px 12px; z-index:745;
+    padding:8px 11px; z-index:745;
   }
   .nm-pop-tag{ font-size:9.5px; padding:1px 7px; margin-bottom:3px; }
-  .nm-pop-title{ font-size:12px; }
-  .nm-pop-big{ font-size:18px; margin:2px 0; }
-  .nm-pop-sub{ font-size:11px; line-height:1.35; }
-  .nm-pop-sample{ margin-top:5px; padding-top:5px; font-size:10.5px; }
+  .nm-pop-title{ font-size:11.5px; }
+  .nm-pop-big{ font-size:17px; margin:2px 0; }
+  .nm-pop-sub{ font-size:10.5px; line-height:1.35; }
+  .nm-pop-sample{ margin-top:4px; padding-top:4px; font-size:10px; }
 
   body.nm-playing .sidebar{ transform:translateY(105%) !important; opacity:1; }
   body.nm-playing .map-legend, body.nm-playing .clear-chip{ display:none !important; }
@@ -552,6 +566,7 @@ const SCENES = [
         audio: 'outer-4.wav', mood: 'thinking',
         hl: null,
         sample: false,
+        act: ctx => fitIdx(ctx.idx), // ซูมออกให้เห็นกลุ่มวงนอกทั้งหมด (32 ตัวอย่าง)
         text: 'อย่างไรก็ตาม เมื่อพิจารณาปัจจัยทั้งสามกลุ่มร่วมกัน ไม่พบตัวแปรที่มีนัยสำคัญทางสถิติ ซึ่งไม่ได้หมายความว่าปัจจัยเหล่านี้ไม่มีความสัมพันธ์กับค่าเช่า แต่ข้อมูลที่มีอยู่ยังไม่สามารถยืนยันความสัมพันธ์ได้อย่างชัดเจนค่ะ',
         popup: {
           tag: 'สรุปวงนอก (N = 32) · สมการรวมทุกกลุ่ม',
