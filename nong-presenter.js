@@ -1,9 +1,10 @@
 /* =====================================================================
-   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่ (ฉบับสมบูรณ์ครบ 5 ฉาก)
+   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่ (ฉบับเต็มอัปเกรดสมบูรณ์)
    - ใช้ id: 'outro' (outro-0.wav ถึง outro-2.wav) สำหรับฉากสรุปปิดท้าย
-   - รองรับ Desktop, iPad และมือถือ ไม่โดนแถบเมนูหรือการ์ดที่พักบัง
-   - ปุ่มแท็บเลือกหัวข้อ (Chapter Pills) กดข้าม/ย้อนหัวข้อได้ทันที
-   - ปุ่มย้อนกลับทีละประโยค (⏮) และข้ามประโยค (⏭)
+   - Desktop: การ์ดมุมซ้ายบน (left: 24px; top: 68px;) ไม่โดนบัง + แอนิเมชันเด้งใหม่ทุกท่อน
+   - iPad & Mobile: จัดวางตำแหน่งหลบแถบเมนู 4 ปุ่มและการ์ดที่พักอัตโนมัติ
+   - ระบบป้องกันการเปิดที่พักตัวอย่างซ้ำกัน (usedSamples)
+   - ปรับคำศัพท์เป็นมาตรฐาน (Wi-Fi ฟรี, ความใหม่ของอาคาร, แบบจำลองกลุ่ม S และ L)
    ===================================================================== */
 (function(){
 'use strict';
@@ -87,18 +88,41 @@ const css = `
 .nm-end button{ padding:9px 16px; border-radius:20px; border:none; background:var(--emerald); color:#fff; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; }
 .nm-end button.alt{ background:#fff; color:var(--emerald-deep); border:1.5px solid var(--emerald); }
 
-/* --- ป็อบอัพดีไซน์มินิมอลบนแผนที่ (Desktop) --- */
+/* --- ป็อบอัพดีไซน์อัปเกรด (Desktop: ชิดซ้ายบน ไม่โดนบัง + เด้งใหม่ทุกท่อน) --- */
 .nm-popup{
-  position:absolute; left:420px; top:16px; width:310px; max-width:calc(100vw - 440px);
-  background:rgba(10,53,42,.95); backdrop-filter:blur(8px);
-  border:1.5px solid #d4af63; border-radius:16px;
-  padding:12px 15px; box-shadow:0 10px 28px rgba(0,0,0,.28);
+  position:absolute; left:24px; top:68px; width:340px; max-width:calc(100vw - 48px);
+  background:rgba(10,53,42,.95); backdrop-filter:blur(10px);
+  border:1.5px solid #d4af63; border-left:5px solid #d4af63; border-radius:16px;
+  padding:14px 16px; box-shadow:0 12px 32px rgba(0,0,0,.32);
   color:#fffdf9; z-index:715; pointer-events:auto;
-  opacity:0; transform:translateY(-8px) scale(.97);
-  transition:opacity .3s ease, transform .3s ease; display:none;
+  display:none; opacity:0;
 }
-.nm-popup.show{ display:block; opacity:1; transform:translateY(0) scale(1); }
-.nm-dopen .nm-popup{ max-width:calc(100vw - 930px); }
+.nm-popup.show{
+  display:block;
+  animation:nmCardIn .42s cubic-bezier(.16,1,.3,1) forwards;
+}
+.nm-popup.hide{
+  display:block;
+  animation:nmCardOut .22s ease-in forwards;
+}
+@keyframes nmCardIn{
+  from{ opacity:0; transform:translateY(14px) scale(.96); }
+  to  { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes nmCardOut{
+  from{ opacity:1; transform:translateY(0) scale(1); }
+  to  { opacity:0; transform:translateY(-8px) scale(.98); }
+}
+
+.nm-popup.theme-neg{ border-left-color:#ff7b6b; }
+.nm-popup.theme-compare{ width:380px; border-left-color:#6ed4b0; }
+.nm-pop-grid{ display:grid; gap:6px; margin-top:8px; }
+.nm-pop-row{
+  background:rgba(255,255,255,.08); border-radius:8px; padding:6px 10px;
+  font-size:12px; display:flex; justify-content:space-between; gap:8px;
+}
+.nm-pop-row b{ color:#ffd66b; white-space:nowrap; }
+
 .nm-pop-tag{
   display:inline-block; font-size:10.5px; font-weight:800; letter-spacing:.03em;
   background:rgba(212,175,99,.22); color:#f5df9e; border:1px solid rgba(212,175,99,.45);
@@ -199,23 +223,41 @@ app.appendChild(popEl);
 const $ = id => document.getElementById(id);
 const isMobile = () => window.innerWidth <= 1180;
 
-/* ----------------------------------------------------- ฟังก์ชันป็อบอัพผลวิจัย */
+/* ----------------------------------------------------- ฟังก์ชันป็อบอัพผลวิจัย (แอนิเมชันเด้งใหม่ทุกท่อน) */
 function showResearchPopup(cfg){
   if(!cfg){ hideResearchPopup(); return; }
+  popEl.classList.remove('show', 'hide', 'theme-neg', 'theme-compare');
+  if(cfg.neg || cfg.theme === 'neg') popEl.classList.add('theme-neg');
+  if(cfg.theme === 'compare') popEl.classList.add('theme-compare');
+
   let html = '';
-  if(cfg.tag)    html += `<div class="nm-pop-tag">${cfg.tag}</div>`;
-  if(cfg.title)  html += `<div class="nm-pop-title">${cfg.title}</div>`;
-  if(cfg.big)    html += `<div class="nm-pop-big ${cfg.neg?'neg':''}">${cfg.big}</div>`;
-  if(cfg.sub)    html += `<div class="nm-pop-sub">${cfg.sub}</div>`;
+  if(cfg.tag)   html += `<div class="nm-pop-tag">${cfg.tag}</div>`;
+  if(cfg.title) html += `<div class="nm-pop-title">${cfg.title}</div>`;
+  if(cfg.big)   html += `<div class="nm-pop-big ${cfg.neg?'neg':''}">${cfg.big}</div>`;
+  if(cfg.sub)   html += `<div class="nm-pop-sub">${cfg.sub}</div>`;
+  if(cfg.rows && cfg.rows.length){
+    html += '<div class="nm-pop-grid">' + cfg.rows.map(r =>
+      `<div class="nm-pop-row"><b>${r[0]}</b><span>${r[1]}</span></div>`
+    ).join('') + '</div>';
+  }
   if(cfg.sample) html += `<div class="nm-pop-sample">📍 ตัวอย่างบนแผนที่: ${cfg.sample}</div>`;
+
   popEl.innerHTML = html;
   popEl.style.display = 'block';
-  requestAnimationFrame(() => popEl.classList.add('show'));
+  void popEl.offsetWidth; // บังคับ Reflow เพื่อรีเซ็ตแอนิเมชันใหม่ทุกครั้ง
+  popEl.classList.add('show');
 }
 
 function hideResearchPopup(){
+  if(!popEl.classList.contains('show')) return;
   popEl.classList.remove('show');
-  setTimeout(() => { if(!popEl.classList.contains('show')) popEl.style.display = 'none'; }, 300);
+  popEl.classList.add('hide');
+  setTimeout(() => {
+    if(popEl.classList.contains('hide')){
+      popEl.classList.remove('hide');
+      popEl.style.display = 'none';
+    }
+  }, 240);
 }
 
 /* --------------------------------------------------------- ตัวช่วยคำนวณ */
@@ -256,7 +298,7 @@ const RULE = {
 };
 
 /* =====================================================================
-   บทพูด การเปิดที่พักตัวอย่าง และป็อบอัพมินิมอล (SCENES — ครบทั้ง 5 ฉาก)
+   บทพูด การเปิดที่พักตัวอย่าง และป็อบอัพดีไซน์หลากหลาย (SCENES — ครบ 5 ฉาก)
    ===================================================================== */
 const SCENES = [
   // --- ฉากที่ 1: เปิดตัวและกรอบแนวคิด ---
@@ -275,18 +317,27 @@ const SCENES = [
         audio: 'intro-2.wav', mood: 'walk',
         text: 'จากข้อมูลสำรวจทั้งหมด 78 ตัวอย่าง เราแบ่งพื้นที่ศึกษาออกเป็นวงใน รัศมีไม่เกิน 3 กิโลเมตร และวงนอก รัศมีมากกว่า 3 ถึง 6 กิโลเมตร',
         popup: {
+          theme: 'compare',
           tag: 'พื้นที่ศึกษา N = 78 แห่ง',
-          big: 'วงใน 46 · วงนอก 32',
-          sub: 'วงใน ≤ 3 กม. และ วงนอก > 3 – 6 กม. จาก มศว ประสานมิตร'
+          title: 'การแบ่งขอบเขตพื้นที่รอบ มศว ประสานมิตร',
+          rows: [
+            ['วงใน (≤ 3 กม.)', '46 ตัวอย่าง'],
+            ['วงนอก (> 3 – 6 กม.)', '32 ตัวอย่าง']
+          ]
         }
       },
       {
         audio: 'intro-3.wav', mood: 'walk',
         text: 'การศึกษาครั้งนี้ใช้แบบจำลองเฮโดนิก ไพรซิง โดยแบ่งปัจจัยออกเป็น 3 กลุ่ม ได้แก่ กลุ่ม S ลักษณะห้องและอาคาร, กลุ่ม L การเดินทาง และกลุ่ม N สิ่งอำนวยความสะดวกและสภาพแวดล้อม',
         popup: {
+          theme: 'compare',
           tag: 'Hedonic Pricing Model',
-          big: 'ปัจจัย S · L · N',
-          sub: 'S: ห้อง/อาคาร · L: การเดินทาง · N: สิ่งอำนวยความสะดวก'
+          title: 'ปัจจัย 3 กลุ่มหลักที่ใช้ในการวิเคราะห์',
+          rows: [
+            ['กลุ่ม S', 'ลักษณะห้องและอาคาร'],
+            ['กลุ่ม L', 'ระยะเวลาและค่าเดินทาง'],
+            ['กลุ่ม N', 'สิ่งอำนวยความสะดวกและความปลอดภัย']
+          ]
         }
       },
       {
@@ -295,7 +346,7 @@ const SCENES = [
         popup: {
           tag: 'วิธีวิเคราะห์ทางเศรษฐมิติ',
           big: 'OLS 21 แบบจำลอง',
-          sub: '7 รูปแบบสมการ × 3 กลุ่มพื้นที่ (วงใน / วงนอก / วงรวม)'
+          sub: '7 รูปแบบสมการ × 3 กลุ่มพื้นที่ (วงใน, วงนอก และภาพรวม)'
         }
       },
       {
@@ -314,8 +365,8 @@ const SCENES = [
         audio: 'all-0.wav', mood: 'walk',
         text: 'จากข้อมูลทั้งหมด 78 ตัวอย่าง พบตัวแปรที่มีนัยสำคัญครอบคลุมทั้งสามกลุ่มปัจจัย',
         popup: {
-          tag: 'พื้นที่ทั้งหมด (N = 78)',
-          big: 'พบปัจจัยครบ S · L · N',
+          tag: 'ภาพรวมทั้งหมด (N = 78)',
+          big: 'พบปัจจัยครบ S, L, N',
           sub: 'กำลังไฮไลต์กลุ่มที่พักตัวอย่างในแต่ละปัจจัยบนแผนที่'
         }
       },
@@ -323,12 +374,12 @@ const SCENES = [
         audio: 'all-1.wav', mood: 'gym',
         hl: RULE.condo,
         sample: true,
-        text: 'กลุ่ม S พบ 8 ตัวแปร ได้แก่ ประเภทที่พัก ขนาดห้อง ชั้นที่พัก เครื่องปรับอากาศ ไมโครเวฟ เครื่องทำน้ำอุ่น เตาไฟฟ้า และสภาพอาคาร',
+        text: 'กลุ่ม S พบ 8 ตัวแปร ได้แก่ ประเภทที่พัก ขนาดห้อง ชั้นที่พัก เครื่องปรับอากาศ ไมโครเวฟ เครื่องทำน้ำอุ่น เตาไฟฟ้า และความใหม่ของอาคาร',
         popup: {
-          tag: 'วงรวม (N = 78) · กลุ่ม S',
-          title: 'ประเภทที่พัก & ขนาดห้องส่งผลชัดเจน',
+          tag: 'ภาพรวม (N = 78) · กลุ่ม S',
+          title: 'ประเภทที่พักและขนาดห้องส่งผลชัดเจน',
           big: '+4,906 บ./เดือน',
-          sub: 'คอนโดสูงกว่าอพาร์ตเมนต์ · ขนาดห้อง +154 บ./ตร.ม.',
+          sub: 'คอนโดมิเนียมสูงกว่าอพาร์ตเมนต์ · ขนาดห้อง +154 บ./ตร.ม.',
           sample: true
         }
       },
@@ -338,8 +389,9 @@ const SCENES = [
         sample: true,
         text: 'กลุ่ม L พบทั้งเวลา ค่าใช้จ่าย และจำนวนขั้นตอนในการเดินทาง มีความสัมพันธ์เชิงลบกับค่าเช่า สะท้อนถึงการ trade off ทางเศรษฐศาสตร์ระหว่างค่าเช่ากับต้นทุนการเดินทาง',
         popup: {
-          tag: 'วงรวม (N = 78) · กลุ่ม L',
-          title: 'Trade-off: ค่าเช่า vs การเดินทาง',
+          theme: 'neg',
+          tag: 'ภาพรวม (N = 78) · กลุ่ม L',
+          title: 'Trade-off: ค่าเช่า vs ต้นทุนการเดินทาง',
           big: '-171 บ./นาที',
           neg: true,
           sub: 'เดินทางนาน/แพงขึ้น หรือต่อรถเพิ่ม ค่าเช่าจะต่ำลง',
@@ -350,12 +402,12 @@ const SCENES = [
         audio: 'all-3.wav', mood: 'pool',
         hl: RULE.pool,
         sample: true,
-        text: 'ส่วนกลุ่ม N พบสระว่ายน้ำและไวไฟฟรีมีนัยสำคัญในบางแบบจำลอง โดยเมื่อวิเคราะห์เฉพาะกลุ่ม N ที่พักที่มีสระว่ายน้ำมีค่าเช่าสูงกว่าประมาณ 5,118 บาทต่อเดือน แต่เมื่อพิจารณาปัจจัยทั้งสามกลุ่มร่วมกัน พบตัวแปรที่มีนัยสำคัญเพียง 2 ตัว ได้แก่ ขนาดห้องและไวไฟฟรี',
+        text: 'ส่วนกลุ่ม N พบสระว่ายน้ำและ Wi-Fi ฟรีมีนัยสำคัญในบางแบบจำลอง โดยเมื่อวิเคราะห์เฉพาะกลุ่ม N ที่พักที่มีสระว่ายน้ำมีค่าเช่าสูงกว่าประมาณ 5,118 บาทต่อเดือน แต่เมื่อพิจารณาปัจจัยทั้งสามกลุ่มร่วมกัน พบตัวแปรที่มีนัยสำคัญเพียง 2 ตัว ได้แก่ ขนาดห้องและ Wi-Fi ฟรี',
         popup: {
-          tag: 'วงรวม (N = 78) · กลุ่ม N & สมการรวม',
+          tag: 'ภาพรวม (N = 78) · กลุ่ม N และสมการรวม',
           title: 'มีสระว่ายน้ำ (เฉพาะกลุ่ม N)',
           big: '+5,118 บ./เดือน',
-          sub: 'เมื่อรวมครบทุกกลุ่ม (SLN) เหลือเพียง ขนาดห้อง และ Wi-Fi ฟรี',
+          sub: 'เมื่อรวมทุกกลุ่ม (S, L, N) เหลือเพียง ขนาดห้อง และ Wi-Fi ฟรี',
           sample: true
         }
       }
@@ -378,11 +430,11 @@ const SCENES = [
       {
         audio: 'inner-1.wav', mood: 'gym',
         hl: RULE.room,
-        text: 'ตอนนี้เราอยู่ในพื้นที่วงใน รัศมีไม่เกิน 3 กิโลเมตร ซึ่งมีข้อมูลทั้งหมด 46 ตัวอย่าง กลุ่ม S พบตัวแปรที่มีนัยสำคัญ ได้แก่ ประเภทที่พัก ขนาดห้อง และสภาพอาคาร',
+        text: 'ตอนนี้เราอยู่ในพื้นที่วงใน รัศมีไม่เกิน 3 กิโลเมตร ซึ่งมีข้อมูลทั้งหมด 46 ตัวอย่าง กลุ่ม S พบตัวแปรที่มีนัยสำคัญ ได้แก่ ประเภทที่พัก ขนาดห้อง และความใหม่ของอาคาร',
         popup: {
           tag: 'วงใน (N = 46) · กลุ่ม S',
           title: '3 ปัจจัยหลักด้านห้องและอาคาร',
-          big: 'ประเภท · ขนาด · อาคารใหม่',
+          big: 'ประเภท · ขนาด · ความใหม่',
           sub: 'ไฮไลต์ที่พักวงในที่มีขนาดห้องใหญ่กว่าค่ากลาง'
         }
       },
@@ -405,6 +457,7 @@ const SCENES = [
         sample: true,
         text: 'กลุ่ม L พบทั้งเวลา ค่าใช้จ่าย และจำนวนขั้นตอนในการเดินทาง มีความสัมพันธ์เชิงลบกับค่าเช่า โดยเวลาและค่าใช้จ่ายมีนัยสำคัญที่ระดับ 99 เปอร์เซ็นต์ ส่วนจำนวนขั้นตอนมีนัยสำคัญที่ระดับ 95 เปอร์เซ็นต์',
         popup: {
+          theme: 'neg',
           tag: 'วงใน (N = 46) · กลุ่ม L',
           title: 'ต้นทุนการเดินทาง (นัยสำคัญ 99%)',
           big: '-243 บ./นาที',
@@ -418,8 +471,8 @@ const SCENES = [
         hl: RULE.wifi,
         text: 'สำหรับกลุ่ม N ไม่พบตัวแปรที่มีนัยสำคัญเมื่อวิเคราะห์แยกกลุ่ม แต่พบ Wi-Fi ฟรีเมื่อพิจารณาปัจจัยทั้งสามกลุ่มร่วมกัน',
         popup: {
-          tag: 'วงใน (N = 46) · กลุ่ม N & สมการรวม',
-          title: 'Wi-Fi ฟรีส่งผลในสมการรวม (SLN)',
+          tag: 'วงใน (N = 46) · กลุ่ม N และสมการรวม',
+          title: 'Wi-Fi ฟรีส่งผลในสมการรวม (S, L, N)',
           big: '+3,484 บ./เดือน',
           sub: 'เมื่อวิเคราะห์เฉพาะกลุ่ม N ไม่พบตัวแปร แต่เด่นชัดเมื่อรวมทุกปัจจัย'
         }
@@ -428,12 +481,16 @@ const SCENES = [
         audio: 'inner-5.wav', mood: 'walk',
         hl: RULE.newOrWifi,
         sample: true,
-        text: 'โดยสรุป แบบจำลองที่พิจารณาทั้งสามกลุ่มร่วมกันในพื้นที่วงใน พบตัวแปรที่มีนัยสำคัญ 3 ตัว ได้แก่ ขนาดห้อง สภาพอาคาร และ Wi-Fi ฟรี จะเห็นว่า ค่าเช่าที่พักใกล้มหาวิทยาลัยไม่ได้สัมพันธ์กับความสะดวกในการเดินทางเพียงอย่างเดียว',
+        text: 'โดยสรุป แบบจำลองที่พิจารณาทั้งสามกลุ่มร่วมกันในพื้นที่วงใน พบตัวแปรที่มีนัยสำคัญ 3 ตัว ได้แก่ ขนาดห้อง ความใหม่ของอาคาร และ Wi-Fi ฟรี จะเห็นว่า ค่าเช่าที่พักใกล้มหาวิทยาลัยไม่ได้สัมพันธ์กับความสะดวกในการเดินทางเพียงอย่างเดียว',
         popup: {
-          tag: 'สรุปวงใน (N = 46) · สมการรวม SLN',
+          theme: 'compare',
+          tag: 'สรุปวงใน (N = 46) · สมการรวมทุกกลุ่ม',
           title: '3 ปัจจัยสำคัญในพื้นที่ใกล้มหาวิทยาลัย',
-          big: 'ขนาด · อาคารใหม่ · Wi-Fi ฟรี',
-          sub: 'ขนาดห้อง (+133 บ./ตร.ม.) · อาคารใหม่ (+2,258 บ.) · Wi-Fi ฟรี (+3,484 บ.)',
+          rows: [
+            ['ขนาดห้อง', '+133 บ./ตร.ม.'],
+            ['ความใหม่ของอาคาร', '+2,258 บ./เดือน'],
+            ['Wi-Fi ฟรี', '+3,484 บ./เดือน']
+          ],
           sample: true
         }
       }
@@ -468,7 +525,7 @@ const SCENES = [
         sample: true,
         text: 'กลุ่ม S พบว่าประเภทที่พักมีนัยสำคัญเมื่อวิเคราะห์ร่วมกับการเดินทาง โดยคอนโดมิเนียมมีค่าเช่าสูงกว่าอพาร์ตเมนต์ประมาณ 3,024 บาทต่อเดือน',
         popup: {
-          tag: 'วงนอก (N = 32) · กลุ่ม S+L',
+          tag: 'วงนอก (N = 32) · แบบจำลองกลุ่ม S และ L',
           title: 'คอนโดมิเนียม vs อพาร์ตเมนต์ (วงนอก)',
           big: '+3,024 บ./เดือน',
           sub: 'คอนโดสูงกว่าอพาร์ตเมนต์ เมื่อวิเคราะห์ร่วมกับปัจจัยการเดินทาง',
@@ -481,10 +538,13 @@ const SCENES = [
         sample: true,
         text: 'ส่วนกลุ่ม L ไม่พบตัวแปรที่มีนัยสำคัญทางสถิติ แต่สำหรับกลุ่ม N พบตัวแปรที่มีนัยสำคัญที่ระดับ 90 เปอร์เซ็นต์ จำนวน 2 ตัว ได้แก่ ที่จอดรถและคะแนนความปลอดภัย โดยที่พักที่มีที่จอดรถ มีค่าเช่าสูงกว่าประมาณ 2,087 บาทต่อเดือน ส่วนคะแนนความปลอดภัยก็มีความสัมพันธ์เชิงบวกกับค่าเช่าเช่นกัน',
         popup: {
+          theme: 'compare',
           tag: 'วงนอก (N = 32) · กลุ่ม N (นัยสำคัญ 90%)',
-          title: 'ที่จอดรถ & ระบบความปลอดภัย',
-          big: '+2,087 บ./เดือน',
-          sub: 'มีที่จอดรถ (+2,087 บ.) และคะแนนความปลอดภัย (+1,528 บ./จุด)',
+          title: 'ปัจจัยที่มีผลในพื้นที่รอบนอก',
+          rows: [
+            ['ที่จอดรถ', '+2,087 บ./เดือน'],
+            ['คะแนนความปลอดภัย', '+1,528 บ./จุด']
+          ],
           sample: true
         }
       },
@@ -494,9 +554,9 @@ const SCENES = [
         sample: false,
         text: 'อย่างไรก็ตาม เมื่อพิจารณาปัจจัยทั้งสามกลุ่มร่วมกัน ไม่พบตัวแปรที่มีนัยสำคัญทางสถิติ ซึ่งไม่ได้หมายความว่าปัจจัยเหล่านี้ไม่มีความสัมพันธ์กับค่าเช่า แต่ข้อมูลที่มีอยู่ยังไม่สามารถยืนยันความสัมพันธ์ได้อย่างชัดเจนค่ะ',
         popup: {
-          tag: 'สรุปวงนอก (N = 32) · สมการรวม SLN',
-          title: 'สมการรวมทุกปัจจัยในพื้นที่วงนอก',
-          big: 'ไม่พบตัวแปรมีนัยสำคัญ',
+          tag: 'สรุปวงนอก (N = 32) · สมการรวมทุกกลุ่ม',
+          title: 'สมการรวมทุกปัจจัย (S, L, N)',
+          big: 'ไม่พบตัวแปรที่มีนัยสำคัญ',
           sub: 'อาจเกิดจากจำนวนตัวอย่างที่จำกัด (32 แห่ง) และความหลากหลายของพื้นที่'
         }
       }
@@ -510,12 +570,16 @@ const SCENES = [
       {
         audio: 'outro-0.wav', mood: 'thinking',
         sample: false,
-        text: 'จากผลการศึกษาทั้งหมด 21 แบบจำลอง เราจะเห็นว่าตัวแปรที่มีนัยสำคัญมีรูปแบบแตกต่างกันในแต่ละพื้นที่ เมื่อพิจารณาปัจจัยทั้งสามกลุ่มร่วมกัน พื้นที่วงในพบขนาดห้อง สภาพอาคาร และ Wi-Fi ฟรี พื้นที่วงนอกไม่พบตัวแปรที่มีนัยสำคัญ ส่วนภาพรวมพบขนาดห้องและ Wi-Fi ฟรี',
+        text: 'จากผลการศึกษาทั้งหมด 21 แบบจำลอง เราจะเห็นว่าตัวแปรที่มีนัยสำคัญมีรูปแบบแตกต่างกันในแต่ละพื้นที่ เมื่อพิจารณาปัจจัยทั้งสามกลุ่มร่วมกัน พื้นที่วงในพบขนาดห้อง ความใหม่ของอาคาร และ Wi-Fi ฟรี พื้นที่วงนอกไม่พบตัวแปรที่มีนัยสำคัญ ส่วนภาพรวมพบขนาดห้องและ Wi-Fi ฟรี',
         popup: {
-          tag: 'เปรียบเทียบสมการรวม (SLN) ทั้ง 3 พื้นที่',
-          title: 'ปัจจัยกำหนดค่าเช่าแตกต่างกันตามระยะทาง',
-          big: 'วงใน vs วงนอก vs ภาพรวม',
-          sub: 'วงใน: ขนาด·อาคารใหม่·Wi-Fi | วงนอก: ไม่ชัดเจน | ภาพรวม: ขนาด·Wi-Fi'
+          theme: 'compare',
+          tag: 'เปรียบเทียบสมการรวมทุกกลุ่ม (S, L, N)',
+          title: 'ปัจจัยกำหนดค่าเช่าแตกต่างกันตามพื้นที่',
+          rows: [
+            ['วงใน (≤ 3 กม.)', 'ขนาดห้อง · ความใหม่ของอาคาร · Wi-Fi ฟรี'],
+            ['วงนอก (3–6 กม.)', 'ไม่พบตัวแปรที่มีนัยสำคัญทางสถิติ'],
+            ['ภาพรวม (≤ 6 กม.)', 'ขนาดห้อง · Wi-Fi ฟรี']
+          ]
         }
       },
       {
@@ -543,6 +607,7 @@ const SCENES = [
 const run = { id:0, sceneIdx:0, lineIdx:0 };
 let paused=false, speaking=false, interrupted=false, muted=false, curFin=null, resumeRes=null;
 let pstate = 'idle', hlSet=null, zoneSet=null, sampleIdx=-1;
+const usedSamples = new Set(); // เก็บที่พักที่เคยเปิดแล้ว จะได้ไม่ซ้ำกัน
 
 function setState(s){
   pstate = s;
@@ -638,7 +703,7 @@ function fitIdx(idxs){
   const pts = idxs.map(i => [housing[i].lat, housing[i].lng]);
   pts.push([UNI_GATE.lat, UNI_GATE.lng]);
   const size = map.getSize(), mob = isMobile();
-  const tl = mob ? [20,230] : [420,40];
+  const tl = mob ? [20,230] : [400,40];
   const br = mob ? [20, Math.round(size.y*0.1)+20] : [40,190];
   map.flyToBounds(L.latLngBounds(pts), { paddingTopLeft:tl, paddingBottomRight:br, maxZoom:15, duration:1.2 });
 }
@@ -715,11 +780,14 @@ function makeCtx(sc){
         best = idx.find(i => nameOf(housing[i]).includes(nameOrRule));
       }
       if(best === undefined || best < 0){
-        const pool = hlSet && hlSet.size ? [...hlSet] : idx;
+        const basePool = hlSet && hlSet.size ? [...hlSet] : idx;
+        const freshPool = basePool.filter(i => !usedSamples.has(i));
+        const pool = freshPool.length ? freshPool : basePool; // เลือกเฉพาะที่พักที่ยังไม่เคยเปิดก่อน
         if(!pool.length) return null;
         const med = median(pool.map(i => num(housing[i].rent)).filter(v => v!==null));
         best = pool.slice().sort((a,b) => Math.abs((num(housing[a].rent)||0)-med) - Math.abs((num(housing[b].rent)||0)-med))[0];
       }
+      usedSamples.add(best);
       ctx.sample = housing[best];
       openSampleNow(best);
       return ctx.sample;
@@ -847,6 +915,7 @@ function finish(){
 }
 
 function start(){
+  usedSamples.clear();
   try{ closeSampleNow(); hideResearchPopup(); if(typeof closeDrawer === 'function') closeDrawer(); }catch(e){}
   resetFilters();
   paused = false; $('nmPause').textContent = '⏸';
