@@ -227,7 +227,10 @@
   (document.head || document.documentElement).appendChild(styleEl);
 
   const reveal = () => document.documentElement.classList.add('mu-ready');
-  setTimeout(reveal, 4500); // กันพลาด: ถ้าสคริปต์ล่ม หน้าเว็บก็ยังโผล่
+  setTimeout(reveal, 4500);
+
+  const getUniGate = () => (typeof GATE !== 'undefined' ? GATE : (typeof UNI_GATE !== 'undefined' ? UNI_GATE : { lat: 13.7453429, lng: 100.5637269 }));
+  const getRailSeq = (line, a, b) => (typeof railSequence === 'function' ? railSequence(line, a, b) : stationSequence(line, a, b));
 
   function init() {
     if (typeof housing === 'undefined' || typeof markers === 'undefined' || typeof map === 'undefined' ||
@@ -244,6 +247,7 @@
     const fmtN = n => Math.round(n).toLocaleString('en-US');
     const kLabel = r => r >= 1000 ? (r / 1000).toFixed(r % 1000 === 0 ? 0 : 1) + 'k' : String(r);
     const drawer = $('drawer');
+    const uniGate = getUniGate();
 
     const app = document.querySelector('.app');
     if (!app || !drawer) { styleEl.remove(); return; }
@@ -301,7 +305,7 @@
     } catch (e) {}
 
     function setSide(open) {
-      if (open && drawer.classList.contains('open') && typeof closeDrawer === 'function') closeDrawer();
+      if (open && drawer.classList.contains('open')) handleCloseDrawer();
       app.classList.toggle('side-open', !!open);
       sideBtn.innerHTML = open ? '✕ ปิดรายการ' : '☰ รายการที่พัก';
     }
@@ -367,6 +371,7 @@
     housing.forEach((h, i) => {
       const m = markers[i]; if (!m) return;
       if (m.unbindPopup) m.unbindPopup();
+      if (m.off) m.off('click');
       m.setIcon(pinIcon(h, false, true, Math.min(i * 18, 700)));
       m.on('click', () => { stopTour(); showHouse(i); });
       m.bindTooltip(h.name + ' · ' + fmtN(h.rent) + ' บาท', { direction: 'top', offset: [0, -38], className: 'pin-tip' });
@@ -378,7 +383,7 @@
       sel = i;
       syncPins(new Set(visibleOrder()));
       document.querySelectorAll('#list .card').forEach(c => c.classList.toggle('selected', Number(c.dataset.index) === i));
-      if (i >= 0) setSide(false); // เลือกที่พักแล้ว -> เก็บแถบซ้าย ให้เห็นแผนที่เต็มๆ
+      if (i >= 0) setSide(false);
     }
 
     function visibleOrder() {
@@ -457,12 +462,23 @@
         listEl.appendChild(card);
       });
     }
-    window.render = newRender;
+
+    if ($('searchInput')) $('searchInput').addEventListener('input', newRender);
+    if ($('sortSelect')) $('sortSelect').addEventListener('change', e => { state.sort = e.target.value; newRender(); });
+    document.querySelectorAll('[data-dist]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-dist]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active'); state.dist = b.dataset.dist; newRender();
+    }));
+    document.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-type]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active'); state.type = b.dataset.type; newRender();
+    }));
+    if ($('filterReset')) $('filterReset').addEventListener('click', () => setTimeout(newRender, 0));
 
     document.querySelectorAll('.amenityCheck').forEach(cb => {
       const c = cb.cloneNode(true);
       if (cb.parentNode) cb.parentNode.replaceChild(c, cb);
-      c.addEventListener('change', () => window.render());
+      c.addEventListener('change', newRender);
     });
 
     const searchSuggest = $('searchSuggest');
@@ -476,7 +492,7 @@
         const searchInput = $('searchInput');
         if (searchInput) searchInput.value = housing[i].name;
         searchSuggest.classList.remove('show');
-        window.render();
+        newRender();
         stopTour();
         showHouse(i);
       }, true);
@@ -484,7 +500,7 @@
 
     function fitVisible() {
       const order = visibleOrder(); if (!order.length) return;
-      const pts = order.map(i => [housing[i].lat, housing[i].lng]).concat([[UNI_GATE.lat, UNI_GATE.lng]]);
+      const pts = order.map(i => [housing[i].lat, housing[i].lng]).concat([[uniGate.lat, uniGate.lng]]);
       map.flyToBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 15, duration: 0.9 });
       setSide(false);
     }
@@ -507,7 +523,7 @@
         const span = spans[si];
         let pts;
         if (span.rail) {
-          pts = smoothLine(stationSequence(span.rail.line, span.rail.a, span.rail.b).map(w => [w.lat, w.lng]), 2);
+          pts = smoothLine(getRailSeq(span.rail.line, span.rail.a, span.rail.b).map(w => [w.lat, w.lng]), 2);
         } else if (span.bus) {
           pts = await roadCached(span.from, span.to, 'car');
         } else {
@@ -575,7 +591,6 @@
     function makeDirLabel(dir, segs) {
       const all = []; segs.forEach(s => s.pts.forEach(p => all.push(p)));
       if (all.length < 2) return null;
-      // "ไป" อยู่ช่วงต้นเส้น (30%) / "กลับ" อยู่ช่วงปลายเส้น (70%) — ไม่ทับกัน
       return L.marker(pointAt(all, dir === 'to' ? 0.3 : 0.7), { interactive: false, keyboard: false,
         icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="dir-chip ' + dir + '">' + (dir === 'to' ? 'ไป ➜' : '⬅ กลับ') + '</div>' }) });
     }
@@ -605,6 +620,7 @@
     }
 
     function clearJourneyLayers() {
+      if (typeof clearRoute === 'function') clearRoute();
       if (!J) return;
       ['to', 'back'].forEach(d => J[d].layers.forEach(l => { if (map.hasLayer(l)) map.removeLayer(l); }));
       if (J.gate && map.hasLayer(J.gate)) map.removeLayer(J.gate);
@@ -612,7 +628,7 @@
     }
 
     function flyToJourney(h) {
-      const pts = [[h.lat, h.lng], [UNI_GATE.lat, UNI_GATE.lng]];
+      const pts = [[h.lat, h.lng], [uniGate.lat, uniGate.lng]];
       ['to', 'back'].forEach(d => buildSpans(h, d).forEach(s => { pts.push([s.from.lat, s.from.lng], [s.to.lat, s.to.lng]); }));
       const size = map.getSize();
       let tl, br;
@@ -633,7 +649,7 @@
       if (wait) await new Promise(r => setTimeout(r, wait));
       if (token !== journeyToken) return;
       J = { token, to: { layers: [] }, back: { layers: [] }, gate: null };
-      J.gate = L.marker([UNI_GATE.lat, UNI_GATE.lng], { interactive: false, keyboard: false,
+      J.gate = L.marker([uniGate.lat, uniGate.lng], { interactive: false, keyboard: false,
         icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="gate-chip">🎓 มศว</div>' }) }).addTo(map);
       updateJCards();
       await Promise.all([playDirection('to', dTo, token), playDirection('back', dBack, token)]);
@@ -723,9 +739,8 @@
       requestAnimationFrame(step);
     }
 
-    const origOpenDrawer = window.openDrawer;
-    window.openDrawer = function (i) {
-      if (typeof origOpenDrawer === 'function') origOpenDrawer(i);
+    function enhancedOpenDrawer(i) {
+      if (typeof openDrawer === 'function') openDrawer(i);
       const h = housing[i];
       const overlay = $('overlay');
       if (overlay) overlay.classList.remove('open');
@@ -756,9 +771,21 @@
       const order = visibleOrder(), pos = order.indexOf(i);
       const drPos = $('drPos');
       if (drPos) drPos.textContent = pos >= 0 ? (pos + 1) + '/' + order.length : '';
-    };
+    }
 
-    const IDLE_MS = 0;   // ไม่มีใครแตะหน้าจอนานเท่านี้ (มิลลิวินาที) -> ให้น้องหมุดออกมาพรีเซนต์เอง | ใส่ 0 = ปิด
+    function handleCloseDrawer() {
+      if (typeof closeDrawer === 'function') closeDrawer();
+      setSel(-1);
+    }
+
+    const closeBtn = $('drawerClose');
+    if (closeBtn) {
+      const newCloseBtn = closeBtn.cloneNode(true);
+      closeBtn.parentNode.replaceChild(newCloseBtn, closeBtn);
+      newCloseBtn.addEventListener('click', () => { stopTour(); handleCloseDrawer(); });
+    }
+
+    const IDLE_MS = 0;
     let tourTimer = null, isTouring = false, tourRun = 0, scrollToken = 0;
     let pendingFlag = '', idleTimer = null, modeBefore = 'default';
 
@@ -857,10 +884,10 @@
 
     function overview() {
       journeyToken++; clearJourneyLayers();
-      if (drawer.classList.contains('open') && typeof closeDrawer === 'function') closeDrawer(); else setSel(-1);
+      if (drawer.classList.contains('open')) handleCloseDrawer(); else setSel(-1);
       updateChip();
       const order = visibleOrder();
-      const pts = order.map(i => [housing[i].lat, housing[i].lng]).concat([[UNI_GATE.lat, UNI_GATE.lng]]);
+      const pts = order.map(i => [housing[i].lat, housing[i].lng]).concat([[uniGate.lat, uniGate.lng]]);
       map.flyToBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 15, duration: 2.2 });
     }
 
@@ -1016,7 +1043,7 @@
       curMode = m;
       document.querySelectorAll('#cpModes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
       updateModeLegend();
-      housing.forEach((h, i) => {   // หมุดเด้งเปลี่ยนสีเป็นระลอก ออกจาก มศว
+      housing.forEach((h, i) => {
         const mk = markers[i];
         if (mk && map.hasLayer(mk)) mk.setIcon(pinIcon(h, i === sel, true, Math.min(Math.round(h.distanceKm * 160), 900)));
       });
@@ -1030,7 +1057,7 @@
       budget.lo = a <= rMinR ? null : a;
       budget.hi = b >= rMaxR ? null : b;
       $('cpBudLbl').textContent = (budget.lo == null && budget.hi == null) ? 'ทั้งหมด' : '฿ ' + fmtN(a) + ' – ' + fmtN(b);
-      window.render();
+      newRender();
     }
     bLo.addEventListener('input', () => applyBudget(bLo));
     bHi.addEventListener('input', () => applyBudget(bHi));
@@ -1040,7 +1067,7 @@
     let ringsBuilt = false;
     function buildRings() {
       if (ringsBuilt) return; ringsBuilt = true;
-      const c = L.latLng((typeof CENTER !== 'undefined' && CENTER) ? CENTER : [UNI_GATE.lat, UNI_GATE.lng]);
+      const c = L.latLng((typeof CENTER !== 'undefined' && CENTER) ? CENTER : [uniGate.lat, uniGate.lng]);
       [1000, 2000, 5000].forEach(r => {
         L.circle(c, { radius: r, color: '#0f4d3a', weight: 1.5, opacity: .55, dashArray: '6 8', fill: false, interactive: false }).addTo(ringLayer);
         L.marker([c.lat + r / 111320, c.lng], { interactive: false, keyboard: false,
@@ -1069,7 +1096,7 @@
           spans.forEach(sp => {
             if (!sp.rail) return;
             let seq, st;
-            try { seq = stationSequence(sp.rail.line, sp.rail.a, sp.rail.b); st = tStyle(sp.rail.line); } catch (e) { return; }
+            try { seq = getRailSeq(sp.rail.line, sp.rail.a, sp.rail.b); st = tStyle(sp.rail.line); } catch (e) { return; }
             if (!seq || seq.length < 2) return;
             const pair = [JSON.stringify(sp.rail.a), JSON.stringify(sp.rail.b)].sort().join('>');
             const key = JSON.stringify(sp.rail.line) + '|' + pair;
@@ -1157,7 +1184,7 @@
       cancelAutoScroll();
       setSel(i);
       focus = 'both';
-      window.openDrawer(i);
+      enhancedOpenDrawer(i);
       flyToJourney(h);
       drawJourney(h);
     }
@@ -1179,27 +1206,20 @@
       if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
       if (e.key === 'ArrowRight') { stopTour(); stepHouse(1); }
       else if (e.key === 'ArrowLeft') { stopTour(); stepHouse(-1); }
-      else if (e.key === 'Escape') { stopTour(); closeDrawer(); }
+      else if (e.key === 'Escape') { stopTour(); handleCloseDrawer(); }
     });
 
-    const origCloseDrawer = window.closeDrawer;
-    if (typeof origCloseDrawer === 'function') {
-      window.closeDrawer = function () {
-        origCloseDrawer();
-        setSel(-1);
-      };
-    }
-
+    map.off('click');
     map.on('click', () => {
       closePanel();
       if (app.classList.contains('side-open')) setSide(false);
-      if (drawer.classList.contains('open')) { stopTour(); closeDrawer(); }
+      if (drawer.classList.contains('open')) { stopTour(); handleCloseDrawer(); }
     });
 
     window.mapUpgrade = { setMode: m => setMode(m), show: showHouse, order: visibleOrder, clear: () => chip.click(), startTour, stopTour, openList: () => setSide(true), closeList: () => setSide(false) };
-    window.render();
+    newRender();
     setTimeout(fixSize, 300);
-    if (/[?&]autoplay/.test(location.search)) setTimeout(startNongAuto, 2000); // เปิดลิงก์ ...?autoplay=1 -> ให้น้องหมุดเริ่มพูดทันที
+    if (/[?&]autoplay/.test(location.search)) setTimeout(startNongAuto, 2000);
     else resetIdle();
   }
 
@@ -1210,7 +1230,7 @@
     chk('markers', () => markers && markers.length > 0);
     chk('map', () => map && typeof map.getContainer === 'function');
     chk('state', () => state);
-    chk('UNI_GATE', () => UNI_GATE);
+    chk('GATE', () => getUniGate());
     chk('buildSpans', () => typeof buildSpans === 'function');
     chk('render', () => typeof render === 'function');
     chk('openDrawer', () => typeof openDrawer === 'function');
@@ -1237,7 +1257,7 @@
     if (booted) return;
     earlySpan();
     lastMissing = missing();
-    if (!lastMissing.length || ++tries > 200) {   // เช็คทุก 40ms นานสุด ~8 วิ
+    if (!lastMissing.length || ++tries > 200) {
       booted = true;
       if (lastMissing.length) console.warn('[map-upgrade] เริ่มทำงานทั้งที่ยังไม่พร้อม ขาด:', lastMissing.join(', '));
       console.info('[map-upgrade] เริ่มทำงานที่ ' + Math.round(performance.now()) + ' ms (เช็ค ' + tries + ' รอบ)');
