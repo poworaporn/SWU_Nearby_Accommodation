@@ -1,26 +1,13 @@
-/* =====================================================================
-   nong-presenter.js — "น้องหมุด" พรีเซนต์ผลวิจัยบนหน้าแผนที่ (ฉบับสมบูรณ์ทุกหน้าจอ)
-   - ใช้ id: 'outro' (outro-0.wav ถึง outro-2.wav) สำหรับฉากสรุปปิดท้าย
-   - Desktop: การ์ดมุมซ้ายบน (left: 24px; top: 68px;) ไม่โดนบัง + แอนิเมชันเด้งใหม่ทุกท่อน
-   - iPad: กันกล่องซับไม่ให้ทะลุใต้การ์ดด้านขวา (.nm-dopen .nm-bar { right: 48vw; })
-   - iPad/Desktop: ซ่อนน้องหมุดชั่วคราวตอนเปิดแถบ "รายการที่พัก" (.nm-sopen)
-   - Mobile: ย่อการ์ดที่พักเหลือ 44vh + ซ่อนน้องหมุด/ป็อบอัพชั่วคราวตอนเปิดการ์ด
-   - outer-4: สั่งซูมออกให้เห็นกลุ่มวงนอกทั้งหมด (32 ตัวอย่าง)
-   - ป้องกันการเปิดที่พักตัวอย่างซ้ำกัน (usedSamples)
-   - ปรับคำศัพท์เป็นมาตรฐาน (Wi-Fi ฟรี, ความใหม่ของอาคาร, แบบจำลองกลุ่ม S และ L)
-   ===================================================================== */
 (function(){
 'use strict';
 if (typeof housing==='undefined' || typeof map==='undefined' || typeof markers==='undefined' || typeof UNI_GATE==='undefined'){
   console.warn('[น้องหมุด] ไม่พบข้อมูลแผนที่หลัก จึงไม่เริ่มทำงาน'); return;
 }
 
-/* ------------------------------------------------------------ ข้อมูลผลวิเคราะห์ */
 const RESULTS = {"S":{"all":[{"key":"type","beta":4906.3,"p":0.005},{"key":"roomSize","beta":154.476,"p":0.0379},{"key":"floor","beta":106.663,"p":0.0882},{"key":"aircon","beta":2025.96,"p":0.0295},{"key":"microwave","beta":-1434.84,"p":0.0655},{"key":"water_heater","beta":-1742.14,"p":0.0457},{"key":"stove","beta":1116.31,"p":0.0828},{"key":"Bldg_New","beta":1769.03,"p":0.0881}],"inner":[{"key":"type","beta":8625.15,"p":0.0047}],"outer":[]},"L":{"all":[{"key":"TimeAvg","beta":-171.328,"p":0.009},{"key":"CostAvg","beta":-105.879,"p":0.0006},{"key":"StepsAvg","beta":-1709.26,"p":0.008}],"inner":[{"key":"TimeAvg","beta":-242.888,"p":0.0048},{"key":"CostAvg","beta":-208.805,"p":4.62e-05},{"key":"StepsAvg","beta":-1256.07,"p":0.0444}],"outer":[]},"N":{"all":[{"key":"pool","beta":5118.12,"p":0.0652}],"inner":[],"outer":[{"key":"parking","beta":2087.49,"p":0.0709},{"key":"SecPoints","beta":1527.64,"p":0.0909}]},"SL":{"all":[{"key":"type","beta":3752.11,"p":0.0021},{"key":"roomSize","beta":180.459,"p":0.0055},{"key":"Bldg_New","beta":1380.57,"p":0.095},{"key":"TimeAvg","beta":-80.1128,"p":0.0913},{"key":"CostAvg","beta":-58.6392,"p":0.0464}],"inner":[{"key":"type","beta":4550.96,"p":0.0358},{"key":"roomSize","beta":130.784,"p":0.0324},{"key":"Bldg_New","beta":2242.44,"p":0.0871},{"key":"CostAvg","beta":-111.303,"p":0.025}],"outer":[{"key":"type","beta":3023.98,"p":0.0113}]},"LN":{"all":[{"key":"TimeAvg","beta":-142.614,"p":0.0863},{"key":"WiFi_Free","beta":1478.2,"p":0.0764},{"key":"pool","beta":3357.09,"p":0.0705}],"inner":[],"outer":[]},"SN":{"all":[{"key":"roomSize","beta":222.116,"p":0.002},{"key":"pool","beta":2811.15,"p":0.0456}],"inner":[{"key":"roomSize","beta":197.783,"p":0.0224}],"outer":[]},"SLN":{"all":[{"key":"roomSize","beta":177.156,"p":0.0065},{"key":"WiFi_Free","beta":1457.66,"p":0.0856}],"inner":[{"key":"roomSize","beta":132.567,"p":0.0103},{"key":"Bldg_New","beta":2258.26,"p":0.0238},{"key":"WiFi_Free","beta":3484.22,"p":0.0317}],"outer":[]}};
 const AREA_N = { inner:46, outer:32, all:78 };
 const CFG = Object.assign({ msPerChar:80, minMs:1800, gap:300, audioDir:'audio' }, window.NM_CONFIG || {});
 
-/* ----------------------------------------------------- รูปมาสคอต 5 ท่าทาง */
 const SPRITES = {
   walk:     { url:'nong-mood-tour/sprites/mascot-walk.png',     sheet:true  },
   cycle:    { url:'nong-mood-tour/sprites/mascot-cycle.png',    sheet:false },
@@ -30,7 +17,6 @@ const SPRITES = {
 };
 Object.values(SPRITES).forEach(s => { const img = new Image(); img.src = s.url; });
 
-/* ------------------------------------------------------------------- CSS */
 const css = `
 .nm{ position:absolute; inset:0; z-index:700; pointer-events:none; }
 .nm > *{ pointer-events:auto; }
@@ -47,13 +33,11 @@ const css = `
 .nm-hint::before{ content:''; position:absolute; left:-9px; bottom:14px; border:7px solid transparent; border-right-color:var(--emerald); }
 @keyframes nmPop{ from{ transform:scale(.6); opacity:0; } to{ transform:scale(1); opacity:1; } }
 
-/* ตอนเปิดแถบ "รายการที่พัก" (และยังไม่ได้กดเล่นทัวร์) ให้ซ่อนน้องหมุดไม่ให้บังรายการ */
 .nm-sopen.nm-idle .nm-mascot,
 .nm-sopen.nm-idle .nm-hint {
   display: none !important;
 }
 
-/* --- แถบซับไตเติล + ปุ่มเลือกหัวข้อ + ปุ่มย้อน/ข้าม (Desktop) --- */
 .nm-bar{ display:none; position:absolute; left:480px; right:24px; bottom:18px; max-width:660px; padding:11px 15px 12px; background:rgba(255,253,249,.98); border:2px solid var(--emerald); border-radius:18px; box-shadow:0 8px 26px rgba(0,0,0,.28); z-index:720; }
 .nm-play .nm-bar, .nm-done .nm-bar{ display:block; animation:nmPop .35s both; }
 .nm-play .nm-hint, .nm-done .nm-hint{ display:none; }
@@ -97,7 +81,6 @@ const css = `
 .nm-end button{ padding:9px 16px; border-radius:20px; border:none; background:var(--emerald); color:#fff; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; }
 .nm-end button.alt{ background:#fff; color:var(--emerald-deep); border:1.5px solid var(--emerald); }
 
-/* --- ป็อบอัพดีไซน์อัปเกรด (Desktop: ชิดซ้ายบน ไม่โดนบัง + เด้งใหม่ทุกท่อน) --- */
 .nm-popup{
   position:absolute; left:24px; top:68px; width:340px; max-width:calc(100vw - 48px);
   background:rgba(10,53,42,.95); backdrop-filter:blur(10px);
@@ -146,7 +129,6 @@ const css = `
   font-size:11.5px; color:#f5df9e; font-weight:700; display:flex; align-items:center; gap:5px;
 }
 
-/* --- เอฟเฟกต์หมุดบนแผนที่ --- */
 body.nm-playing .map-summary{ display:none !important; }
 body.nm-playing .sidebar{ opacity:.45; pointer-events:none; }
 body.nm-playing .pp{ pointer-events:none; }
@@ -155,7 +137,6 @@ body.nm-playing .pp{ pointer-events:none; }
 .nm-glow .pp-body{ transform:scale(1.03); box-shadow:0 0 0 2px rgba(255,211,77,.95), 0 0 8px 1px rgba(255,211,77,.5); animation:nmGlow 1.6s ease-in-out infinite alternate; }
 @keyframes nmGlow{ from{ box-shadow:0 0 0 1.5px rgba(255,211,77,.6), 0 0 4px 0px rgba(255,211,77,.25); } to{ box-shadow:0 0 0 2.5px rgba(255,211,77,1), 0 0 10px 2px rgba(255,211,77,.55); } }
 
-/* --- ปรับการแสดงผลสำหรับ iPad (641px – 1180px) --- */
 @media (max-width:1180px) and (min-width:641px){
   .nm-mascot{ left:14px; bottom:158px; width:86px; height:86px; }
   .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:14px; }
@@ -172,7 +153,6 @@ body.nm-playing .pp{ pointer-events:none; }
   }
 }
 
-/* --- จอมือถือ (≤ 640px) --- */
 @media (max-width:640px){
   .nm-mascot{ left:8px !important; bottom:164px !important; width:70px !important; height:70px !important; z-index:760; }
   .nm-play .nm-mascot, .nm-done .nm-mascot{ bottom:10px !important; }
@@ -208,7 +188,6 @@ body.nm-playing .pp{ pointer-events:none; }
   body.nm-playing .map-legend, body.nm-playing .clear-chip{ display:none !important; }
 }
 
-/* --- แก้ปัญหาบนคอมพิวเตอร์: ตอนเปิดการ์ดที่พักด้านขวา ไม่ให้กล่องซับตกขอบซ้าย --- */
 @media (min-width:1181px){
   .nm-dopen .nm-mascot{
     left: 16px !important;
@@ -232,7 +211,6 @@ body.nm-playing .pp{ pointer-events:none; }
 `;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-/* ------------------------------------------------------------------- DOM */
 const app = document.querySelector('.app');
 const root = document.createElement('div');
 root.id = 'nm'; root.className = 'nm nm-idle';
@@ -263,7 +241,6 @@ app.appendChild(popEl);
 const $ = id => document.getElementById(id);
 const isMobile = () => window.innerWidth <= 1180;
 
-/* ----------------------------------------------------- ฟังก์ชันป็อบอัพผลวิจัย (แอนิเมชันเด้งใหม่ทุกท่อน) */
 function showResearchPopup(cfg){
   if(!cfg){ hideResearchPopup(); return; }
   popEl.classList.remove('show', 'hide', 'theme-neg', 'theme-compare');
@@ -300,7 +277,6 @@ function hideResearchPopup(){
   }, 240);
 }
 
-/* --------------------------------------------------------- ตัวช่วยคำนวณ */
 const num = v => { if(v===undefined||v===null||v==='') return null; const n=parseFloat(String(v).replace(/,/g,'')); return Number.isFinite(n)?n:null; };
 const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
 const median = a => { if(!a.length) return null; const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
@@ -326,7 +302,6 @@ const M = {
 const inZone = (h, z) => z==='inner' ? h.distanceKm<=3 : z==='outer' ? (h.distanceKm>3 && h.distanceKm<=6) : h.distanceKm<=6;
 const zoneIdx = z => housing.map((h,i)=>i).filter(i => inZone(housing[i], z));
 
-/* ------------------------------------------------------------- กฎไฮไลต์หมุด */
 const RULE = {
   room:        (h,c) => { const v=M.roomSize(h); return v!==null && v>=c.med('roomSize'); },
   cheapTravel: (h,c) => { const v=M.costAvg(h);  return v!==null && v<=c.med('costAvg'); },
@@ -337,9 +312,6 @@ const RULE = {
   wifi:        h => M.wifiFree(h)
 };
 
-/* =====================================================================
-   บทพูด การเปิดที่พักตัวอย่าง และป็อบอัพดีไซน์หลากหลาย (SCENES — ครบ 5 ฉาก)
-   ===================================================================== */
 const SCENES = [
   {
     id: 'intro', label: '1. เกริ่นนำ', zone: 'all',
@@ -639,7 +611,6 @@ const SCENES = [
   }
 ];
 
-/* ------------------------------------------------------------- สถานะการเล่น */
 const run = { id:0, sceneIdx:0, lineIdx:0 };
 let paused=false, speaking=false, interrupted=false, muted=false, curFin=null, resumeRes=null;
 let pstate = 'idle', hlSet=null, zoneSet=null, sampleIdx=-1;
@@ -652,7 +623,6 @@ function setState(s){
   document.body.classList.toggle('nm-playing', s==='play');
 }
 
-/* ----------------------------------------------------- เสียงพูด (.wav จาก audio/) */
 let currentAudio = null;
 
 function cancelSpeech(){
@@ -706,7 +676,6 @@ function speak(audioFile, text){
   });
 }
 
-/* ----------------------------------------------------------- อนิเมชันน้องหมุด */
 function setMood(mood){
   const sp = SPRITES[mood] || SPRITES.walk;
   const el = $('nmImg');
@@ -721,7 +690,6 @@ function stopTalk(){
   root.classList.remove('nm-talk');
 }
 
-/* --------------------------------------------------------- ควบคุมแผนที่/หมุด */
 function applyHL(){
   housing.forEach((h,i) => {
     const m = markers[i]; if(!m || !m.getElement) return;
@@ -777,7 +745,6 @@ function closeSampleNow(){
   setTimeout(applyHL, 150);
 }
 
-/* ------------------------------------------------------------ สร้างปุ่มเลือกหัวข้อ */
 const chapWrap = $('nmChapters');
 SCENES.forEach((sc, idx) => {
   const btn = document.createElement('button');
@@ -803,7 +770,6 @@ function updateNavUI(sceneIdx, lineIdx){
   }
 }
 
-/* ------------------------------------------------------------ ตัวเล่นฉาก */
 function makeCtx(sc){
   const idx = zoneIdx(sc.zone), set = new Set(idx);
   const medCache = {};
@@ -911,7 +877,6 @@ async function play(id, fromScene, fromLine = 0){
   if(id === run.id) finish();
 }
 
-/* ------------------------------------------------------------ ฟังก์ชันนำทาง (เลือกหัวข้อ / ย้อน / ข้าม) */
 function jumpTo(sceneIdx, lineIdx = 0){
   if(sceneIdx < 0) sceneIdx = 0;
   if(sceneIdx >= SCENES.length){ finish(); return; }
@@ -984,7 +949,6 @@ function goResults(){
   location.href = './nong-mood-tour/#results';
 }
 
-/* ------------------------------------------------------------------ ปุ่ม */
 $('nmMascot').addEventListener('click', () => { if(pstate==='idle') start(); else if(pstate==='play') togglePause(); });
 $('nmHint').addEventListener('click', () => { if(pstate==='idle') start(); });
 $('nmPause').addEventListener('click', togglePause);
@@ -1007,7 +971,6 @@ window.addEventListener('keydown', e => {
 const drawerEl = $('drawer');
 if(drawerEl) new MutationObserver(() => root.classList.toggle('nm-dopen', drawerEl.classList.contains('open'))).observe(drawerEl, { attributes:true, attributeFilter:['class'] });
 
-/* ซ่อนน้องหมุดชั่วคราวตอนเปิดแถบ "รายการที่พัก" จะได้ไม่บังชื่อที่พัก */
 const sideEl = document.querySelector('.sidebar');
 if (sideEl) {
   const syncSide = () => {
