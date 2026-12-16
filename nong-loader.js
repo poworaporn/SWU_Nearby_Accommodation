@@ -1,20 +1,13 @@
-/* =====================================================================
-   nong-loader.js — หน้า Loading "น้องหมุดกำลังเดิน" ปิดทับทั้งหน้าจนกว่าเว็บ/แผนที่จะพร้อม
-   ใช้งาน: ใส่บรรทัดนี้เป็น "บรรทัดแรกใน <head>" ของ index.html (และ map.html ถ้าอยากให้ขึ้นตอนเปิดหน้านั้นตรงๆ)
-           <script src="nong-loader.js"></script>
-   ปรับค่าได้ (ใส่ก่อนบรรทัดข้างบน):
-           <script>window.NONG_LOADER={ minMs:900, tilesMs:4000, maxMs:15000, messages:[...] }</script>
-   ===================================================================== */
 (function(){
 'use strict';
 if (window.__nongLoader) return;
 var CFG = {
-  minMs: 5200,        // แสดงอย่างน้อยกี่มิลลิวินาที (กันวาบ)
-  tilesMs: 10000,     // หลังหน้าโหลดเสร็จ รอแผนที่โหลดภาพพื้นหลังนานสุดกี่มิลลิวินาที
-  maxMs: 15000,      // ถ้านานเกินนี้ให้เปิดเว็บเลย ไม่ค้างหน้า loading
+  minMs: 5200,      
+  tilesMs: 10000,     
+  maxMs: 15000,    
   title: 'น้องหมุดกำลังพาไปดูแผนที่',
   caption: 'ที่พักรอบ มศว ประสานมิตร',
-  messages: ['กำลังเดินไปเตรียมแผนที่ให้…', 'กำลังปักหมุดที่พักทุกแห่ง 📍', 'กำลังวาดเส้นทางไป–กลับ มศว 🚇', 'อีกนิดเดียว เตรียมตัวเที่ยวแผนที่กันครับ ✨']
+  messages: ['กำลังเดินไปเตรียมแผนที่ให้…', 'กำลังปักหมุดที่พักทุกแห่ง 📍', 'กำลังวาดเส้นทางไป–กลับ มศว 🚇', 'อีกนิดเดียว เตรียมตัวเที่ยวแผนที่ค่ะ ✨']
 };
 var user = window.NONG_LOADER || {};
 for (var k in user) if (Object.prototype.hasOwnProperty.call(user,k)) CFG[k] = user[k];
@@ -59,7 +52,6 @@ el.querySelector('.nl-cap').textContent = CFG.caption;
 var msgEl = el.querySelector('.nl-msg'), fill = el.querySelector('.nl-fill');
 msgEl.textContent = CFG.messages[0];
 
-/* ข้อความหมุนเวียน */
 var mi = 0;
 var msgTimer = setInterval(function(){
   mi = (mi + 1) % CFG.messages.length;
@@ -67,14 +59,12 @@ var msgTimer = setInterval(function(){
   setTimeout(function(){ msgEl.textContent = CFG.messages[mi]; msgEl.style.opacity = 1; }, 280);
 }, 2300);
 
-/* ความคืบหน้า: ไล่ตามสถานะจริง (เริ่ม -> DOM พร้อม -> โหลดครบ -> แผนที่พร้อม) */
 var t0 = Date.now(), cap = 38, cur = 4, loaded = false, loadAt = 0, hidden = false;
 function setCap(c){ if(c > cap) cap = c; }
 if (document.readyState !== 'loading') setCap(62); else document.addEventListener('DOMContentLoaded', function(){ setCap(62); });
 if (document.readyState === 'complete'){ loaded = true; loadAt = Date.now(); setCap(88); }
 else window.addEventListener('load', function(){ loaded = true; loadAt = Date.now(); setCap(88); });
 
-/* แผนที่พร้อม = ทุกหน้า (รวม iframe ที่เปิดอ่านได้) ที่มี Leaflet โหลดภาพพื้นหลังแล้วอย่างน้อย 2 แผ่น */
 function mapReady(){
   var docs = [document], fr = document.getElementsByTagName('iframe'), i, ok = true;
   for (i = 0; i < fr.length; i++){ try{ if (fr[i].contentDocument) docs.push(fr[i].contentDocument); }catch(e){} }
