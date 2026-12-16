@@ -342,7 +342,6 @@ const ST = {
   "ARL Suvarnabhumi": [13.6922, 100.7501]
 };
 
-// ลำดับสถานีของแต่ละสาย ใช้วาดเส้นรถไฟฟ้าให้เกาะแนวรางจริง (ไล่ผ่านสถานีระหว่างทาง)
 const LINES = {
   MRT: ["Hua Lamphong","Sam Yan","Silom","Lumphini","Klong Toei","Queen Sirikit","Sukhumwit","Phetchaburi","Phra Ram 9","Thailand Cultural","Huai Khwang","Sutthisan","Ratchadaphisek","Lad Phrao","Phahon Yothin","Chatuchak Park","Kampaeng Pet","Bangsue"],
   BTS: ["Mo Chit","Saphan Khwai","Ari","Sanam Pao","Victory Monument","Phaya Thai","Rachathewi","Siam Exchange Station","Chit Lom","Ploen Chit","Asoke","Phrom Phong","Thong Lo","Ekkamai","Phra Khanong","On Nut","Bang Chak","Punnawithi","Udomsuk","Bangna","Baring"],
@@ -350,7 +349,6 @@ const LINES = {
   "Airport Rail Link": ["ARL Phaya Thai","ARL Ratchaprarop","ARL Makkasan","ARL Ramkhamhaeng","ARL Hua Mak","ARL Ban Thap Chang","ARL Lat Krabang","ARL Suvarnabhumi"]
 };
 
-// ใช้หลักการเดียวกับ MRT/BTS
 const BUS_STOPS = [
   { name:"ตรงข้าม มศว ประสานมิตร", lat:13.74578751013164, lng:100.56260452301427 },
   { name:"กุนนทีรุทธาราม (ห้วยขวาง)", lat:13.782409, lng:100.573654 }
@@ -363,7 +361,6 @@ function nearestBusStop(lat, lng){
   });
   return best;
 }
-// ชื่อไทยของสถานีที่ใช้บ่อย
 const ST_TH = {
   "Phetchaburi":"เพชรบุรี", "Phra Ram 9":"พระราม 9", "Thailand Cultural":"ศูนย์วัฒนธรรมฯ",
   "Huai Khwang":"ห้วยขวาง", "Sutthisan":"สุทธิสาร", "Sukhumwit":"สุขุมวิท", "Queen Sirikit":"ศูนย์ฯ สิริกิต",
@@ -375,7 +372,6 @@ const ST_TH = {
 };
 function stTh(n){ return ST_TH[n] || n; }
 
-// สถานีที่ใกล้มหาวิทยาลัยที่สุด
 const DEFAULT_UNI_STATION = "Phetchaburi";
 
 function haversineKm(lat1, lng1, lat2, lng2){
@@ -385,7 +381,6 @@ function haversineKm(lat1, lng1, lat2, lng2){
   const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
 }
-// หาสถานีที่ใกล้จุดที่กำหนดที่สุด ภายในสายที่ระบุ
 function nearestStation(lat, lng, lineKey){
   const names = LINES[lineKey] || Object.keys(ST);
   let best = null, bestD = Infinity;
@@ -412,8 +407,6 @@ const RAIL_MODES = ['MRT','BTS','Airport Rail Link'];
 const BUS_MODES = ['รถโดยสารประจำทาง'];
 const TRANSIT_MODES = RAIL_MODES.concat(BUS_MODES); // โหมดที่ต้องหาจุดขึ้น/ลงจากป้าย/สถานี
 
-// ข้อมูลที่พัก
-// routeToSteps / routeBackSteps = ลำดับวิธีเดินทางตามที่ผู้ตอบกรอก (ขั้นตอนที่ 1..6)
 const housing = [
   {
     name: "Life Asoke Hype", nameTh: "ไลฟ์ อโศก ไฮป์",
@@ -2438,8 +2431,6 @@ const housing = [
 ];
 housing.forEach(h => { h.distanceKm = haversineKm(CENTER[0], CENTER[1], h.lat, h.lng); });
 
-// จุดขึ้นรถขากลับ (ค่าเริ่มต้นตามวิธีเดินทาง): เรียกรถผ่านแอป ใช้ป้ายฝั่งตรงข้าม มศว ได้ปกติ
-
 const BUS_APP_PICKUP    = { lat:13.745787302693586, lng:100.56260548830315, label:"ป้ายรถฝั่งตรงข้าม มศว (อโศกทาวเวอร์)" };
 const MOTORCYCLE_PICKUP = { lat:13.7484838, lng:100.5634913, label:"แยกเพชรบุรี-อโศก (จุดขึ้นวิน)" };
 function defaultPickupFor(mode){
@@ -2698,7 +2689,6 @@ const searchInput = document.getElementById('searchInput');
 const searchClear = document.getElementById('searchClear');
 const searchSuggest = document.getElementById('searchSuggest');
 const sidebarEl = document.getElementById('mobileSheet');
-// ---------- แถบเครื่องมือ: เรียงตาม + ตัวกรอง ----------
 const SORT_LABELS = { 'default':'เรียงตาม', 'price-asc':'ราคา: ต่ำ → สูง', 'price-desc':'ราคา: สูง → ต่ำ', 'dist-asc':'ระยะ: ใกล้ → ไกล', 'rating-desc':'คะแนนสูงสุด' };
 const DIST_LABELS = { all:'', near:'3 กม.', far:'6 กม.' };
 const sortBtn = document.getElementById('sortBtn'), sortMenu = document.getElementById('sortMenu'), sortLabel = document.getElementById('sortLabel');
