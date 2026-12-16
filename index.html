@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<script src="nong-loader.js"></script>
 <title>ปัจจัยที่มีอิทธิพลต่อการตัดสินใจเลือกที่พักอาศัยของนิสิตในบริเวณโดยรอบ มศว ประสานมิตร</title>
 <meta name="description" content="แผนที่ผลสำรวจและรายงานวิจัยเรื่องปัจจัยที่มีอิทธิพลต่อการตัดสินใจเลือกที่พักอาศัยของนิสิตในบริเวณโดยรอบมหาวิทยาลัยศรีนครินทรวิโรฒ ประสานมิตร">
 <style>
@@ -173,7 +172,6 @@
       </iframe>
     </div>
 
-    <!-- ส่วนที่ 2: ที่มาและวิธีวิจัย -->
     <div class="sec" id="sec-about">
       <h2>ความเป็นมาและความสำคัญ</h2>
       <p>การเลือกที่พักอาศัยเป็นหนึ่งในปัจจัยสำคัญที่ส่งผลต่อคุณภาพชีวิตและค่าใช้จ่ายในการดำรงชีวิตของนิสิต โดยเฉพาะนิสิตมหาวิทยาลัยศรีนครินทรวิโรฒ ประสานมิตร ซึ่งมีความต้องการที่พักอาศัยในบริเวณโดยรอบมหาวิทยาลัยที่แตกต่างกัน ทั้งในด้านงบประมาณ ทำเลที่ตั้ง ขนาดพื้นที่ใช้สอย และความสะดวกในการเดินทาง ส่งผลให้ตลาดที่พักอาศัยในพื้นที่ดังกล่าวมีความหลากหลายทั้งประเภทและระดับราคา</p>
@@ -449,17 +447,14 @@ function refreshLive(){
 }
 function fitMap(){
   const frame = $('mapFrame');
-  const vh  = (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  const vh  = window.innerHeight;
   const bar = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--bar'), 10) || 52;
   const h = Math.max(200, Math.round(vh - bar));
   frame.style.height = h + 'px';
   try{
-    const w = frame.contentWindow, d = frame.contentDocument;
-    if(d && d.documentElement){
-      d.documentElement.style.height = h + 'px';
-      if(d.body) d.body.style.height = h + 'px';
-      w.dispatchEvent(new Event('resize'));
-      w.eval('typeof map!=="undefined" && map && map.invalidateSize && map.invalidateSize()');
+    const w = frame.contentWindow;
+    if(w && typeof w.map !== 'undefined' && w.map && w.map.invalidateSize){
+      w.map.invalidateSize();
     }
   }catch(e){}
 }
